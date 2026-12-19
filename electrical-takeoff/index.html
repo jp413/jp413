@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electrical takeoff builder</title>
+<meta name="claude:search" content="A working prototype of an electrical material takeoff builder for commercial electricians. You lay out service and panels, add branch circuits from presets such as receptacles, microwaves, troffers, rooftop units and data drops, label zones, and a material list builds itself with conduit, boxes, wire spools, breakers and fixtures. It looks like a two-column estimating app with a trade toggle, panel schedules and a quote-package list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#14171c,#e8eaee);--mut:light-dark(#5d6672,#9aa3ae);
+--line:light-dark(#e3e6ea,#262b33);--soft:light-dark(#f4f5f7,#171a20);--card:light-dark(#ffffff,#14171c);
+--acc:light-dark(#d9480f,#ff8a4c);--accs:light-dark(#fff1e8,#2a1a10);
+--gen:light-dark(#a15c00,#f2b35a);--gens:light-dark(#fff8eb,#231b0d);
+--ok:light-dark(#1f6f43,#6fd39b);--bad:light-dark(#b42318,#ff8a80);--bar:light-dark(#14171c,#e8eaee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-stretch:112%;margin:0;line-height:1.1}
+h1{font-size:clamp(26px,3.4vw,38px);font-weight:800}
+h2{font-size:20px;font-weight:750}
+h3{font-size:15px;font-weight:700}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;min-height:44px;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{border-color:transparent;background:transparent;color:var(--mut);min-height:36px;padding:6px 10px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px max(4vw,16px);border-bottom:1px solid var(--line)}
+.logo{font-family:Archivo,sans-serif;font-weight:800;font-stretch:115%;letter-spacing:.5px;font-size:18px}
+.logo span{color:var(--acc)}
+.trade{display:flex;gap:6px;background:var(--soft);padding:4px;border-radius:12px}
+.trade button{border:0;background:transparent;display:flex;gap:8px;align-items:center;border-radius:9px;padding:8px 14px}
+.trade button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.trade button.off{color:var(--mut);opacity:.6}
+.trade .pill{font-size:12px;font-weight:600;background:var(--accs);color:var(--acc);padding:2px 8px;border-radius:99px}
+.hero{padding:22px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+.hero p{margin:6px 0 0;color:var(--mut);max-width:62ch}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stats b{display:block;font-family:Archivo,sans-serif;font-size:28px;font-stretch:112%;line-height:1}
+.stats span{color:var(--mut);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;padding:16px max(4vw,16px) 40px;max-width:1500px}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.steps button{border-radius:99px}
+.steps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section.pane{display:none}section.pane.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
+.row label input,.row label select{color:var(--ink)}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.quick{display:flex;gap:8px;margin:12px 0 6px}
+.quick input{flex:1}
+.toast{min-height:22px;font-size:13px;color:var(--ok)}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:10px}
+.presets button{text-align:left;font-weight:500;display:flex;flex-direction:column;gap:2px;padding:10px 12px}
+.presets button b{font-weight:650}
+.presets button span{font-size:13px;color:var(--mut)}
+.grp{font-size:13px;font-weight:650;color:var(--mut);margin:14px 0 0}
+.br{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--card)}
+.br .hd{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.br .sum{font-size:13px;color:var(--mut);margin:4px 0 8px}
+.br .row label{flex:1 1 110px}
+.br .row label.w{flex:2 1 170px}
+.flag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--gens);color:var(--gen);margin:6px 6px 0 0}
+.flag.bad{background:light-dark(#fdecea,#2a1311);color:var(--bad)}
+.tag{font-size:12px;font-weight:600;color:var(--mut);background:var(--soft);padding:2px 8px;border-radius:99px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.meter{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--bar)}
+.meter i.hot{background:var(--bad)}
+.feed{font-size:13px;color:var(--mut)}
+aside{position:relative}
+@media(min-width:981px){aside .stick{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}}
+.list{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;min-height:36px;padding:6px 12px;border-radius:8px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pk{padding:10px 14px;background:var(--soft);display:flex;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line)}
+.pk h3{font-size:14px}
+.pk span{font-size:13px;color:var(--mut)}
+.ln{display:grid;grid-template-columns:76px 54px minmax(0,1fr);gap:8px;align-items:center;padding:6px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.ln input{min-height:32px;padding:4px 6px;width:100%;text-align:right;font-weight:650;font-size:15px}
+.ln.gen input{color:var(--gen);background:var(--gens);border-color:transparent}
+.ln .u{color:var(--mut);font-size:13px}
+.ln small{display:block;color:var(--mut);font-size:12px}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:8px 0 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:560px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.pkgrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pkgrow b{font-weight:650}
+.plumb{padding:40px 20px;text-align:center}
+.plumb p{max-width:52ch;margin:10px auto;color:var(--mut)}
+.x{min-height:36px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">TRUE<span>BUILD</span></div>
+  <div class="trade" role="tablist" aria-label="Trade">
+    <button id="tP" class="off" role="tab">Plumbing <span class="pill">Free for a limited time</span></button>
+    <button id="tE" class="on" role="tab">Electrical</button>
+  </div>
+</header>
+
+<div id="elec">
+<div class="hero">
+  <div>
+    <h1>Electrical takeoff</h1>
+    <p>Lay out the gear, add branches by what they serve, and the material list writes itself: conduit, 1900 boxes, wire by color, breakers and fixtures. Amber quantities are TrueBuild's estimate until you change them.</p>
+    <p class="sm">Sample job: JOB-00031 · Eastgate retail shell</p>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<main>
+  <div>
+    <nav class="steps" id="steps">
+      <button data-s="how">1 · How it's built</button>
+      <button data-s="dist">2 · Distribution</button>
+      <button data-s="br" class="on">3 · Branches</button>
+    </nav>
+
+    <section class="pane" id="p-how">
+      <div class="card">
+        <h2>How it's built</h2>
+        <p class="mut sm">Defaults for every branch. Any branch can override its own wiring method.</p>
+        <div class="row">
+          <label>Wiring method<select id="sMethod">
+            <option value="emt">EMT, set-screw fittings</option>
+            <option value="emtc">EMT, compression fittings</option>
+            <option value="mc">MC cable</option>
+            <option value="pvc">PVC Sch 40</option>
+            <option value="rmc">Rigid (RMC)</option></select></label>
+          <label>Avg home run, ft<input id="sHr" type="number" min="5" step="5"></label>
+          <label>Device spacing, ft<input id="sSp" type="number" min="2" step="1"></label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label>Circuits per home run<select id="sComb"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+          <label>Smallest home-run conduit<select id="sMin"><option value="1/2">1/2"</option><option value="3/4">3/4"</option></select></label>
+          <label>Waste on lengths, %<input id="sWaste" type="number" min="0" max="30"></label>
+          <label>Go to #10 when a 120 V home run is over, ft<input id="sVd" type="number" min="30" step="5"></label>
+        </div>
+        <p class="mut sm">277 V lighting gets the same rule at 2.3 times that length. Home runs share a conduit only when the circuits are single-pole; conduit is sized by Chapter 9 fill, wire by 75 °C copper ampacity.</p>
+      </div>
+    </section>
+
+    <section class="pane" id="p-dist">
+      <div class="card">
+        <div class="lh"><h2>Service and panels</h2><button id="addPanel">Add panel</button></div>
+        <p class="mut sm">The first panel is the service. Feeders, transformers, feeder breakers and grounding are sized from the panel rating.</p>
+        <div id="panels"></div>
+      </div>
+    </section>
+
+    <section class="pane on" id="p-br">
+      <div class="card">
+        <h2>Branches</h2>
+        <form class="quick" id="qf">
+          <input id="q" placeholder="Type it like you'd say it: 3 microwave break room" aria-label="Quick add a branch">
+          <button class="pri">Add</button>
+        </form>
+        <div class="toast" id="toast"></div>
+        <details open><summary class="sm mut" style="cursor:pointer;margin-top:4px">Or pick from common commercial branches</summary><div id="presets"></div></details>
+      </div>
+      <div id="branches"></div>
+    </section>
+  </div>
+
+  <aside>
+    <div class="stick">
+      <div class="lh">
+        <h2>Material list</h2>
+        <div class="seg"><button id="vP" class="on">By quote package</button><button id="vZ">By zone</button></div>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="key"><span><i style="background:var(--gens);border:1px solid var(--gen)"></i>TrueBuild's estimate</span><span><i style="background:var(--card);border:1px solid var(--ink)"></i>Your number</span></div>
+      <div class="foot">
+        <button class="pri" id="send">Send for quotes</button>
+        <button id="copy">Copy list</button>
+        <button class="ghost" id="reset">Reset sample</button>
+      </div>
+    </div>
+  </aside>
+</main>
+</div>
+
+<div id="plumb" hidden>
+  <div class="plumb">
+    <h1>Plumbing takeoff</h1>
+    <p>This account runs electrical. Plumbing is open to you at no charge for a limited time, using the phase and system builder that is already live: pick a system like sanitary, and it brings the pipe, joints and fittings with it.</p>
+    <button class="pri" id="back">Back to electrical</button>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <h2>Send as quote packages</h2>
+  <p class="mut sm">Each vendor gets only the packages they can price. Every package carries its own code in the subject line, so replies file against the right one.</p>
+  <div id="pkgs"></div>
+  <div class="foot"><button class="pri" id="dlgOk">Looks right</button></div>
+</dialog>
+
+<datalist id="zones"></datalist>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- electrical tables ---------- */
+const AREA={'14':.0097,'12':.0133,'10':.0211,'8':.0366,'6':.0507,'4':.0824,'3':.0973,'2':.1158,'1':.1562,'1/0':.1855,'2/0':.2223,'3/0':.2679,'4/0':.3237,'250':.397,'300':.4608,'350':.5242,'400':.5863,'500':.7073,'600':.8676};
+const EMT=[['1/2',.304],['3/4',.533],['1',.864],['1-1/4',1.496],['1-1/2',2.036],['2',3.356],['2-1/2',5.858],['3',8.846],['3-1/2',11.545],['4',14.753]];
+const SIZES=EMT.map(e=>e[0]);
+const AMP=[['14',20],['12',25],['10',35],['8',50],['6',65],['4',85],['3',100],['2',115],['1',130],['1/0',150],['2/0',175],['3/0',200],['4/0',230],['250',255],['300',285],['350',310],['400',335],['500',380],['600',420]];
+const GAUGES=AMP.map(a=>a[0]);
+const GND=[[15,'14'],[20,'12'],[60,'10'],[100,'8'],[200,'6'],[300,'4'],[400,'3'],[500,'2'],[600,'1'],[800,'1/0'],[1000,'2/0'],[1200,'3/0']];
+const GEC=[['2',8],['1/0',6],['3/0',4],['350',2],['600','1/0'],['1100','2/0']];
+const STD=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125,150,175,200,225,250,300,350,400,450,500,600,700,800,1000,1200];
+const PANEL_A=[100,125,150,200,225,400,600,800,1200];
+const SPACES=[18,24,30,42,54,66,84];
+const PH={'208Y/120':{ll:208,ln:120,c:['black','red','blue'],n:'white'},'480Y/277':{ll:480,ln:277,c:['brown','orange','yellow'],n:'gray'}};
+const gName=g=>/^\d{3}$/.test(g)?g+' kcmil':'#'+g;
+const fillSize=(conds,min)=>{const a=conds.reduce((s,g)=>s+AREA[g],0),f=conds.length==1?.53:conds.length==2?.31:.4;
+  let s=(EMT.find(e=>e[1]*f>=a)||EMT[EMT.length-1])[0];
+  if(min&&SIZES.indexOf(s)<SIZES.indexOf(min))s=min;return s};
+const branchWire=a=>a<=15?'14':a<=20?'12':a<=30?'10':(AMP.find(x=>x[1]>=a)||AMP[AMP.length-1])[0];
+const feeder=a=>{for(let s=1;s<=6;s++){const per=a/s;const c=AMP.find(x=>x[1]>=per&&(s==1||GAUGES.indexOf(x[0])>=GAUGES.indexOf('1/0')));
+  if(c&&(GAUGES.indexOf(c[0])<=GAUGES.indexOf('500')))return{sets:s,g:c[0]}}return{sets:6,g:'500'}};
+const gnd=a=>(GND.find(x=>x[0]>=a)||GND[GND.length-1])[1];
+const upStd=a=>STD.find(s=>s>=a)||1200;
+const up1=g=>GAUGES[Math.min(GAUGES.indexOf(g)+1,GAUGES.length-1)];
+
+/* ---------- catalogue ---------- */
+const PK={C:['Commodity','Price. Substitutions fine; keep line numbers.'],W:['Wire','Price and a hold date. Copper moves daily.'],G:['Gear','Lead time in weeks, then price.'],L:['Lighting','Price and lead time, per fixture type.']};
+const IT={
+ box:['4" square box, 2-1/8" deep (1900), combination KOs','each','C'],
+ ring:['Mud ring, 4" square to 1-gang, 5/8" raised','each','C'],
+ brk:['Box support bracket, stud-mount','each','C'],
+ dup:['Receptacle, duplex 20 A 125 V, spec grade, 5-20R','each','C'],
+ gfci:['Receptacle, GFCI 20 A 125 V, self-test, tamper-resistant','each','C'],
+ sim:['Receptacle, simplex 20 A 125 V, 5-20R','each','C'],
+ wrg:['Receptacle, GFCI 20 A, weather- and tamper-resistant','each','C'],
+ pd:['Plate, 1-gang duplex, stainless 302','each','C'],
+ pdeco:['Plate, 1-gang decorator, stainless 302','each','C'],
+ ps:['Plate, 1-gang simplex, stainless 302','each','C'],
+ pt:['Plate, 1-gang toggle, stainless 302','each','C'],
+ wpb:['Weatherproof box, 1-gang, three 1/2" hubs, die-cast','each','C'],
+ inuse:['In-use cover, 1-gang, extra-duty, lockable','each','C'],
+ blank:['Blank cover, 4" square, flat','each','C'],
+ j411:['4-11/16" square box, 2-1/8" deep, with blank cover','each','C'],
+ tog:['Switch, single-pole 20 A 120/277 V, spec grade','each','C'],
+ occ:['Occupancy-sensor wall switch, 1-gang, 120/277 V','each','C'],
+ pc:['Photocell, button type, 120–277 V','each','C'],
+ nut:['Wire connector, twist-on, #14–#10, box of 100','box','C',100],
+ lt34:['Liquidtight flex whip, 3/4", 6 ft, with connectors','each','C'],
+ bush34:['Insulated bushing, 3/4"','each','C'],
+ pull:['Pull string, 1/8" poly, 3,000 ft roll','roll','C',3000],
+ whip:['Fixture whip, 12/2 MC, 6 ft, with connectors','each','W'],
+ d302:['Disconnect, 30 A 2P 240 V, non-fused, NEMA 1','each','G'],
+ d603:['Disconnect, 60 A 3P 240 V, non-fused, NEMA 3R','each','G'],
+ d602:['Disconnect, 60 A 2P 240 V, non-fused, NEMA 3R','each','G'],
+ trof:['LED troffer, 2×4 lay-in, 4000 K, 0–10 V dimming','each','L'],
+ dl:['LED downlight, 6", 4000 K, with housing','each','L'],
+ wpk:['LED wall pack, full cutoff, 4000 K','each','L'],
+ exit:['Exit/emergency combo, red letters, battery backup','each','L'],
+ rod:['Ground rod, 5/8" × 8 ft, copper-clad','each','C'],
+ acorn:['Ground rod clamp, acorn, 5/8"','each','C'],
+ ibt:['Intersystem bonding termination bar','each','C'],
+};
+const dev=(k,n)=>[[k,n]];
+const recep=(d,dv,pl)=>[['box',d],['ring',d],['brk',d],[dv,d],[pl,d],['nut',d*3]];
+const P=[
+ {k:'rec',n:'General receptacles',s:'Power',al:['receptacle','recep','outlet','general','convenience','duplex'],a:20,p:1,dev:6,va:180,it:d=>recep(d,'dup','pd')},
+ {k:'gfci',n:'GFCI receptacles',s:'Power',al:['gfci','restroom','bathroom','wet'],a:20,p:1,dev:4,va:180,it:d=>recep(d,'gfci','pdeco')},
+ {k:'counter',n:'Break room counter (GFCI)',s:'Power',al:['counter','countertop'],a:20,p:1,dev:2,va:600,it:d=>recep(d,'gfci','pdeco')},
+ {k:'mw',n:'Microwave, dedicated',s:'Power',al:['microwave','mw','micro'],a:20,p:1,dev:1,va:1500,it:d=>recep(d,'sim','ps')},
+ {k:'fridge',n:'Refrigerator, dedicated GFCI',s:'Power',al:['fridge','refrigerator','refrig','ice'],a:20,p:1,dev:1,va:800,it:d=>recep(d,'gfci','pdeco')},
+ {k:'copier',n:'Copier / printer, dedicated',s:'Power',al:['copier','printer','copy'],a:20,p:1,dev:1,va:1500,it:d=>recep(d,'dup','pd')},
+ {k:'ewc',n:'Water cooler, dedicated GFCI',s:'Power',al:['ewc','cooler','fountain','bottle'],a:20,p:1,dev:1,va:600,it:d=>recep(d,'gfci','pdeco')},
+ {k:'ext',n:'Exterior WP GFCI receptacles',s:'Power',al:['exterior','outside','wp','weatherproof'],a:20,p:1,dev:3,va:180,it:d=>[['wpb',d],['inuse',d],['wrg',d],['nut',d*3]],x:1},
+ {k:'dryer',n:'Hand dryer, hardwired',s:'Power',al:['dryer','hand'],a:20,p:1,dev:1,va:1500,it:d=>[['box',d],['brk',d],['blank',d],['nut',d*3]],note:'Dryer by Div 10.'},
+ {k:'trof',n:'Lay-in troffers, 2×4',s:'Lighting',lt:1,al:['troffer','2x4','2x2','lay','light','lights','lighting','fixture'],a:20,p:1,dev:12,va:40,box:d=>Math.ceil(d/4)+Math.ceil(d/8),
+   it:d=>[['trof',d],['whip',d],['j411',Math.ceil(d/4)],['box',Math.ceil(d/8)],['ring',Math.ceil(d/8)],['occ',Math.ceil(d/8)],['pdeco',Math.ceil(d/8)],['nut',d*2+Math.ceil(d/4)*3]]},
+ {k:'dl',n:'Downlights, 6"',s:'Lighting',lt:1,al:['downlight','can','cans','recessed'],a:20,p:1,dev:16,va:15,box:d=>Math.ceil(d/4)+Math.ceil(d/8),
+   it:d=>[['dl',d],['whip',d],['j411',Math.ceil(d/4)],['box',Math.ceil(d/8)],['ring',Math.ceil(d/8)],['tog',Math.ceil(d/8)],['pt',Math.ceil(d/8)],['nut',d*2+Math.ceil(d/4)*3]]},
+ {k:'wp',n:'Exterior wall packs',s:'Lighting',lt:1,al:['wallpack','wall pack','wall packs','building mounted'],a:20,p:1,dev:6,va:50,x:1,
+   it:d=>[['wpk',d],['wpb',d+1],['pc',1],['nut',d*3]]},
+ {k:'exit',n:'Exit / emergency combos',s:'Emergency',lt:1,al:['exit','emergency','egress'],a:20,p:1,dev:8,va:5,it:d=>[['exit',d],['box',d],['brk',d],['nut',d*3]],note:'Unswitched, ahead of any local switching.'},
+ {k:'rtu',n:'Rooftop unit (RTU)',s:'Mechanical',al:['rtu','rooftop','hvac','ac unit','condenser'],a:40,p:3,dev:1,va:11000,x:1,
+   it:d=>[['d603',d],['lt34',d],['wpb',d],['inuse',d],['wrg',d]],note:'Set the breaker to the nameplate MOCP. Includes the service receptacle NEC 210.63 requires within 25 ft. Feed it from a nearby 120 V circuit.'},
+ {k:'wh',n:'Water heater, 30 A 2P',s:'Mechanical',al:['water heater','heater'],a:30,p:2,dev:1,va:4500,it:d=>[['d302',d],['lt34',d]]},
+ {k:'ef',n:'Exhaust fans',s:'Mechanical',al:['exhaust','fan','fans'],a:20,p:1,dev:4,va:200,box:d=>d+1,
+   it:d=>[['j411',d],['whip',d],['box',1],['ring',1],['tog',1],['pt',1],['nut',d*3+3]],note:'Fans by mechanical.'},
+ {k:'ev',n:'EV charger, Level 2 (40 A)',s:'Mechanical',al:['ev','charger','car'],a:50,p:2,dev:1,va:9600,x:1,it:d=>[['d602',d],['j411',d],['lt34',d]],note:'Charger by owner. 625.42: breaker at 125% of the charger rating.'},
+ {k:'data',n:'Data drop rough-in',s:'Low voltage',al:['data','network','cat6','tel','phone','av'],lv:1,dev:1,va:0,it:d=>[['box',d],['ring',d],['brk',d],['bush34',d],['pull',d*15]],note:'Box, ring, 3/4" EMT stub to ceiling and pull string. Cabling by low voltage.'},
+];
+const PB=Object.fromEntries(P.map(p=>[p.k,p]));
+const SYS=['Power','Lighting','Emergency','Mechanical','Low voltage'];
+const ZONES=['Sales floor','Offices','Open office','Break room','Kitchen','Restrooms','Corridor','Lobby','Storage','Electrical room','Mechanical room','Roof','Exterior','Site / parking','Classroom','Warehouse','Conference'];
+const MLABEL={emt:'EMT set-screw',emtc:'EMT compression',mc:'MC cable',pvc:'PVC Sch 40',rmc:'Rigid'};
+
+/* ---------- state ---------- */
+const SAMPLE=()=>({
+ set:{m:'emt',hr:75,sp:12,comb:3,min:'3/4',waste:10,vd:100},
+ panels:[
+  {id:'p1',name:'MDP',a:400,mt:'MB',sp:30,v:'208Y/120',from:'',len:40},
+  {id:'p2',name:'LP-1',a:225,mt:'MLO',sp:42,v:'208Y/120',from:'p1',len:60},
+  {id:'p3',name:'LP-2',a:125,mt:'MLO',sp:30,v:'208Y/120',from:'p1',len:120}],
+ br:[
+  {id:'b1',k:'rec',n:8,z:'Sales floor',pn:'p2',a:20,dev:6,m:'',hr:0},
+  {id:'b2',k:'trof',n:6,z:'Sales floor',pn:'p2',a:20,dev:12,m:'',hr:0},
+  {id:'b3',k:'rec',n:4,z:'Offices',pn:'p3',a:20,dev:6,m:'',hr:0},
+  {id:'b4',k:'mw',n:3,z:'Break room',pn:'p3',a:20,dev:1,m:'',hr:0},
+  {id:'b5',k:'fridge',n:1,z:'Break room',pn:'p3',a:20,dev:1,m:'',hr:0},
+  {id:'b6',k:'gfci',n:2,z:'Restrooms',pn:'p3',a:20,dev:4,m:'',hr:130},
+  {id:'b7',k:'exit',n:2,z:'Corridor',pn:'p2',a:20,dev:8,m:'',hr:0},
+  {id:'b8',k:'wp',n:1,z:'Exterior',pn:'p2',a:20,dev:6,m:'',hr:0},
+  {id:'b9',k:'ext',n:1,z:'Exterior',pn:'p3',a:20,dev:3,m:'',hr:0},
+  {id:'b10',k:'rtu',n:2,z:'Roof',pn:'p1',a:40,dev:1,m:'',hr:90},
+  {id:'b11',k:'data',n:24,z:'Offices',pn:'',a:0,dev:1,m:'',hr:0}],
+ edits:{},view:'P',step:'br',trade:'E'});
+let S;
+const boot=d=>{S=d&&d.panels?d:SAMPLE();init();};
+let uid=Date.now()%100000;
+const nid=p=>p+(++uid);
+
+/* ---------- generator ---------- */
+function build(){
+ const L=new Map(), flags={}, sched={}, panelOf=id=>S.panels.find(p=>p.id===id);
+ const add=(key,d,u,pk,qty,z,per,len)=>{if(!qty)return;const k=key+'|'+z;let e=L.get(k);if(!e){e={key,d,u,pk,z,raw:0,per:per||1,len:!!len};L.set(k,e)}e.raw+=qty};
+ const item=(k,q,z)=>{const t=IT[k];add(k,t[0],t[1],t[2],q,z,t[3],k==='pull')};
+ S.panels.forEach(p=>sched[p.id]={poles:0,va:0,bk:{},rot:0});
+ const brk=(pid,a,p,n,z)=>{if(!pid||!sched[pid])return;const s=sched[pid];s.poles+=p*n;s.bk[a+'A '+p+'P']=(s.bk[a+'A '+p+'P']||0)+n;
+   const pn=panelOf(pid);add('brk-'+pid+'-'+a+'-'+p,`Breaker, ${a} A ${p}-pole, bolt-on, to suit ${pn.name}`,'each','G',n,z)};
+ const wire=(g,color,ft,z)=>{if(!ft)return;const big=GAUGES.indexOf(g)>GAUGES.indexOf('10');
+   if(big)add('fw-'+g+'-'+color,`THHN/THWN-2 Cu ${gName(g)}, ${color}, cut length`,'ft','W',ft,z,1,1);
+   else add('w-'+g+'-'+color,`THHN/THWN-2 Cu ${gName(g)}, ${color}, ${g==='14'||g==='12'?'solid':'stranded'}, 500 ft spool`,'spool','W',ft,z,500,1)};
+ const raceway=(m,size,ft,ends,z)=>{if(!ft)return;
+   if(m==='emt'||m==='emtc'){const f=m==='emt'?'set-screw':'compression';
+     add('emt-'+size,`EMT ${size}", 10 ft stick`,'stick','C',ft,z,10,1);
+     add(m+'c-'+size,`EMT connector ${size}", ${f}, insulated throat`,'each','C',ends,z);
+     add(m+'k-'+size,`EMT coupling ${size}", ${f}`,'each','C',Math.ceil(ft/10),z);
+     add('st-'+size,`One-hole strap ${size}" EMT`,'each','C',Math.ceil(ft/8),z)}
+   else if(m==='pvc'){add('pvc-'+size,`PVC Sch 40 ${size}", 10 ft belled`,'stick','C',ft,z,10,1);
+     add('pma-'+size,`PVC male adapter ${size}" with locknut`,'each','C',ends,z);
+     add('pst-'+size,`Two-hole strap ${size}" PVC`,'each','C',Math.ceil(ft/8),z);
+     add('cem',`PVC cement and primer, quart kit`,'each','C',Math.ceil(ft/300)||1,z)}
+   else if(m==='rmc'){add('rmc-'+size,`Rigid conduit ${size}", 10 ft with coupling`,'stick','C',ft,z,10,1);
+     add('rln-'+size,`Locknut ${size}", steel (pair)`,'each','C',ends,z);
+     add('rbu-'+size,`Grounding bushing ${size}", insulated`,'each','C',ends,z);
+     add('rst-'+size,`One-hole strap ${size}" RMC`,'each','C',Math.ceil(ft/10),z)}};
+
+ /* distribution */
+ const kids=id=>S.panels.filter(p=>p.from===id);
+ const loadVA=(p,seen=new Set())=>{if(seen.has(p.id))return 0;seen.add(p.id);return sched[p.id].va+kids(p.id).reduce((s,k)=>s+loadVA(k,seen),0)};
+ S.panels.forEach((p,i)=>{
+  const z='Distribution',par=panelOf(p.from),ph=PH[p.v];
+  add('pan-'+p.id,`Panelboard ${p.name}: ${p.a} A ${p.mt==='MB'||!par?'main breaker':'MLO'}, ${p.v} 3Ø 4W, ${p.sp} circuits, copper bus`,'each','G',1,z);
+  const xf=par&&par.v!==p.v;
+  if(xf){const kva=p.a<=100?30:p.a<=150?45:p.a<=225?75:112.5, prim=upStd(kva*1000/(PH[par.v].ll*1.732)*1.25);
+   add('xf-'+p.id,`Transformer ${kva} kVA, ${PH[par.v].ll} V Δ to ${p.v}, for ${p.name}`,'each','G',1,z);
+   const f1=feeder(prim),g1=gnd(prim);
+   brk(par.id,prim,3,1,z);
+   for(let s=0;s<f1.sets;s++)raceway('emt',fillSize([f1.g,f1.g,f1.g,g1]),p.len,2,z);
+   wire(f1.g,'black (phase-taped)',(p.len+20)*3*f1.sets,z);wire(g1,'green',(p.len+20)*f1.sets,z);
+   const f2=feeder(p.a);raceway('emt',fillSize([f2.g,f2.g,f2.g,f2.g,gnd(p.a)]),10*f2.sets,2*f2.sets,z);
+   wire(f2.g,'black (phase-taped)',30*3*f2.sets,z);wire(f2.g,ph.n,30*f2.sets,z);wire(gnd(p.a),'green',30*f2.sets,z);
+   p._feed=`Primary ${prim} A: ${f1.sets>1?f1.sets+' sets of ':''}3 ${gName(f1.g)} + ${gName(g1)} G · ${kva} kVA transformer`;
+  }else{const f=feeder(p.a),g=gnd(p.a),sz=fillSize([f.g,f.g,f.g,f.g,g]);
+   if(par)brk(par.id,p.a,3,1,z);
+   for(let s=0;s<f.sets;s++)raceway('emt',sz,p.len,2,z);
+   wire(f.g,'black (phase-taped)',(p.len+20)*3*f.sets,z);wire(f.g,ph.n,(p.len+20)*f.sets,z);wire(g,'green',(p.len+20)*f.sets,z);
+   p._feed=`${par?'Feeder from '+par.name:'Service'}: ${f.sets>1?f.sets+' sets of ':''}4 ${gName(f.g)} + ${gName(g)} G in ${sz}" EMT, ${p.len} ft`;}
+  if(!par){const sf=feeder(p.a);let gi=GEC.findIndex(x=>GAUGES.indexOf(sf.g)<=GAUGES.indexOf(x[0]));if(gi<0)gi=GEC.length-1;
+   const ge=String(GEC[Math.min(GEC.length-1,gi+(sf.sets>1?1:0))][1]);
+   item('rod',2,z);item('acorn',2,z);item('ibt',1,z);
+   add('gec-'+ge,`Grounding electrode conductor ${gName(ge)} bare Cu, cut length`,'ft','W',30,z,1,1);
+   p._feed+=` · GEC ${gName(ge)} to 2 rods`;}
+ });
+
+ /* branches */
+ const st=S.set;
+ S.br.forEach(b=>{
+  const pr=PB[b.k];if(!pr)return;
+  const z=b.z||'Unlabeled',n=Math.max(0,b.n|0),d=Math.max(1,b.dev|0),m=pr.k==='data'?'emt':(b.m||st.m);
+  const f=flags[b.id]=[];b._hr='';b._sum='';
+  pr.it(d).forEach(([k,q])=>item(k,q*n,z));
+  if(pr.lv){raceway('emt','3/4',10*n,n,z);return}
+  const pn=panelOf(b.pn);if(!pn){f.push(['bad','Pick a panel']);return}
+  const ph=PH[pn.v],volts=pr.p===1?(pr.lt?ph.ln:ph.ln):ph.ll;
+  if(pr.p===1&&!pr.lt&&ph.ln!==120)f.push(['bad','120 V load on a 277 V panel']);
+  const hr=b.hr||st.hr,vdLim=volts>200&&pr.p===1?st.vd*2.3:st.vd*(pr.p>1?1.7:1);
+  let g=branchWire(b.a);if(hr>vdLim){g=up1(g);f.push(['gen',`${gName(g)} for voltage drop, ${hr} ft run`])}
+  const gg=gnd(b.a), boxes=(pr.box?pr.box(d):d), chain=st.sp*boxes, neu=pr.p===1?1:0;
+  brk(pn.id,b.a,pr.p,n,z);
+  const sc=sched[pn.id];sc.va+=n*Math.min(d*pr.va,b.a*.8*(pr.p===3?ph.ll*1.732:pr.p===2?ph.ll:volts));
+  const cols=[];for(let i=0;i<n;i++){const c=[];for(let j=0;j<pr.p;j++)c.push(ph.c[(sc.rot++)%3]);cols.push(c)}
+  if(m==='mc'){
+   const ty=`${gName(g).replace('#','')}/${pr.p+neu}`;
+   add('mc-'+ty,`MC cable ${ty} with ground, aluminum armor, 250 ft coil`,'coil','W',n*(hr+chain+2*boxes),z,250,1);
+   add('mcc',`MC connector, 3/8", snap-in`,'each','C',n*(2*boxes+1),z);
+   add('mcs',`MC strap / cable support, 1-hole`,'each','C',Math.ceil(n*(hr+chain)/6),z);
+  }else{
+   const per=pr.p===1?Math.max(1,st.comb|0):1, groups=Math.ceil(n/per);
+   for(let gi=0;gi<groups;gi++){const k=Math.min(per,n-gi*per);
+     const hs=fillSize([...Array(k*(pr.p+neu)).fill(g),gg],st.min);raceway(m,hs,hr,2,z);
+     if(gi===0)b._hr=`${hs}" ${MLABEL[m]} home run${per>1?', up to '+per+' circuits each':''}`}
+   const cs=fillSize([...Array(pr.p+neu).fill(g),gg]);raceway(m,cs,n*chain,n*2*boxes,z);
+   cols.forEach(c=>c.forEach(col=>wire(g,col,hr+chain+2*boxes,z)));
+   if(neu)wire(g,ph.n,n*(hr+chain+2*boxes),z);
+   wire(gg,'green',groups*hr+n*(chain+2*boxes),z);
+  }
+  b._sum=`${n} circuit${n==1?'':'s'} · ${b.a} A ${pr.p}P ${pr.p===3?ph.ll+' V 3Ø':pr.p===2?ph.ll+' V':volts+' V'} · ${gName(g)} · ${d} ${pr.s==='Lighting'||pr.s==='Emergency'?'fixture':'device'}${d==1?'':'s'} per circuit`;
+ });
+
+ /* panel checks */
+ S.panels.forEach(p=>{const s=sched[p.id];s.load=loadVA(p);s.amps=s.load/(PH[p.v].ll*1.732);
+   s.over=s.poles>p.sp});
+ return{L,flags,sched};
+}
+
+const lines=(L,byZone)=>{const m=new Map();
+ L.forEach(e=>{const k=byZone?e.key+'|'+e.z:e.key;let x=m.get(k);if(!x){x={...e,raw:0};m.set(k,x)}x.raw+=e.raw});
+ const w=1+(S.set.waste||0)/100;
+ return [...m.values()].map(x=>{const q=Math.ceil((x.len?x.raw*w:x.raw)/x.per-1e-9);return{...x,q,ft:x.len&&x.per>1?Math.round(x.raw*w):0}})};
+
+/* ---------- render ---------- */
+let R;
+function render(){
+ R=build();
+ renderPanels();renderBranches();renderList();
+ const ls=lines(R.L,false),circ=S.br.reduce((s,b)=>s+(PB[b.k]&&!PB[b.k].lv?(b.n|0):0),0);
+ $('stats').innerHTML=[[circ,'branch circuits'],[S.panels.length,'panels'],[ls.length,'material lines']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+ $('zones').innerHTML=[...new Set([...ZONES,...S.br.map(b=>b.z).filter(Boolean)])].map(z=>`<option value="${esc(z)}">`).join('');
+ save();
+}
+function renderPanels(){
+ $('panels').innerHTML=S.panels.map((p,i)=>{const s=R.sched[p.id],pct=Math.min(100,s.amps/p.a*100),sp=Math.min(100,s.poles/p.sp*100);
+  const opts=['<option value="">Utility</option>',...S.panels.filter(q=>q.id!==p.id&&i>0).map(q=>`<option value="${q.id}"${q.id===p.from?' selected':''}>${esc(q.name)}</option>`)].join('');
+  return`<div class="br" data-p="${p.id}">
+   <div class="hd"><h3>${esc(p.name)} <span class="tag">${i===0?'Service':'Panel'}</span></h3>${i?`<button class="ghost x" data-del="${p.id}">Remove</button>`:''}</div>
+   <div class="feed">${esc(p._feed||'')}</div>
+   <div class="row" style="margin-top:8px">
+    <label>Name<input data-f="name" value="${esc(p.name)}"></label>
+    <label>Rating<select data-f="a">${PANEL_A.map(a=>`<option${a===p.a?' selected':''}>${a}</option>`).join('')}</select></label>
+    <label>Main<select data-f="mt"${i?'':' disabled'}><option value="MB"${p.mt==='MB'?' selected':''}>Main breaker</option><option value="MLO"${p.mt==='MLO'?' selected':''}>MLO</option></select></label>
+    <label>Circuits<select data-f="sp">${SPACES.map(a=>`<option${a===p.sp?' selected':''}>${a}</option>`).join('')}</select></label>
+    <label>Voltage<select data-f="v">${Object.keys(PH).map(v=>`<option${v===p.v?' selected':''}>${v}</option>`).join('')}</select></label>
+    <label>Fed from<select data-f="from"${i?'':' disabled'}>${opts}</select></label>
+    <label>Feeder ft<input type="number" min="5" data-f="len" value="${p.len}"></label>
+   </div>
+   <div class="panel" style="margin-top:10px">
+    <div class="sm">Spaces ${s.poles} of ${p.sp}${s.over?' <span class="flag bad">Over by '+(s.poles-p.sp)+'</span>':''}</div><div class="meter"><i style="width:${sp}%"${s.over?' class="hot"':''}></i></div>
+    <div class="sm">Connected load ${Math.round(s.load/1000)} kVA ≈ ${Math.round(s.amps)} A of ${p.a} A</div><div class="meter"><i style="width:${pct}%"${pct>80?' class="hot"':''}></i></div>
+    <div class="sm mut">${Object.entries(s.bk).map(([k,v])=>v+' × '+k).join(' · ')||'No breakers yet'}</div>
+   </div></div>`}).join('');
+}
+function renderBranches(){
+ $('presets').innerHTML=SYS.map(sy=>`<p class="grp">${sy}</p><div class="presets">${P.filter(p=>p.s===sy).map(p=>`<button data-add="${p.k}"><b>${esc(p.n)}</b><span>${p.lv?'Rough-in only':`${p.a} A ${p.p}P · ${gName(branchWire(p.a))} · ${p.dev} per circuit`}</span></button>`).join('')}</div>`).join('');
+ const pOpt=b=>['<option value="">Pick panel</option>',...S.panels.map(p=>`<option value="${p.id}"${p.id===b.pn?' selected':''}>${esc(p.name)} (${p.v})</option>`)].join('');
+ $('branches').innerHTML=[...S.br].reverse().map(b=>{const pr=PB[b.k],fl=R.flags[b.id]||[];
+  return`<div class="br" data-b="${b.id}">
+   <div class="hd"><h3>${esc(pr.n)} <span class="tag">${esc(b.z||'Unlabeled')}</span></h3><button class="ghost x" data-del="${b.id}">Remove</button></div>
+   <div class="sum">${pr.lv?`${b.n} drops · 3/4" EMT stub, box and ring each`:esc(b._sum||'')}${b._hr?' · '+esc(b._hr):''}</div>
+   <div class="row">
+    <label>${pr.lv?'Drops':'Circuits'}<input type="number" min="0" data-f="n" value="${b.n}"></label>
+    <label class="w">Zone<input list="zones" data-f="z" value="${esc(b.z)}" placeholder="Kitchen, roof, site…"></label>
+    ${pr.lv?'':`<label>Panel<select data-f="pn">${pOpt(b)}</select></label>
+    <label>Breaker<select data-f="a">${STD.filter(a=>a<=100).map(a=>`<option${a===b.a?' selected':''}>${a}</option>`).join('')}</select></label>
+    <label>Per circuit<input type="number" min="1" data-f="dev" value="${b.dev}"></label>
+    <label>Home run ft<input type="number" min="0" data-f="hr" value="${b.hr||''}" placeholder="${S.set.hr}"></label>
+    <label>Method<select data-f="m"><option value="">Job default</option>${Object.entries(MLABEL).map(([k,v])=>`<option value="${k}"${k===b.m?' selected':''}>${v}</option>`).join('')}</select></label>`}
+   </div>
+   ${fl.map(([c,t])=>`<span class="flag${c==='bad'?' bad':''}">${esc(t)}</span>`).join('')}
+   ${pr.note?`<p class="sm mut" style="margin:6px 0 0">${esc(pr.note)}</p>`:''}
+  </div>`}).join('');
+}
+function renderList(){
+ const byZ=S.view==='Z',ls=lines(R.L,byZ);
+ const gk=byZ?(x=>x.z):(x=>x.pk),groups=byZ?[...new Set(ls.map(x=>x.z))]:Object.keys(PK);
+ $('list').innerHTML=groups.map(g=>{const rows=ls.filter(x=>gk(x)===g).sort((a,b)=>a.d.localeCompare(b.d));if(!rows.length)return'';
+  return`<div class="pk"><h3>${esc(byZ?g:PK[g][0])}</h3><span>${rows.length} lines${byZ?'':' · '+PK[g][1]}</span></div>`+rows.map(x=>{
+   const ed=!byZ&&S.edits[x.key]!=null,q=ed?S.edits[x.key]:x.q;
+   return`<div class="ln${ed?'':' gen'}"><input type="number" min="0" aria-label="Quantity" ${byZ?'readonly':`data-e="${esc(x.key)}"`} value="${q}"><span class="u">${esc(x.u)}</span><div>${esc(x.d)}${x.ft?`<small>${x.ft.toLocaleString()} ft incl. ${S.set.waste}% waste</small>`:''}${byZ?'':`<small>${esc([...new Set([...R.L.values()].filter(e=>e.key===x.key).map(e=>e.z))].join(', '))}</small>`}</div></div>`}).join('')}).join('');
+ $('vP').classList.toggle('on',!byZ);$('vZ').classList.toggle('on',byZ);
+}
+
+/* ---------- quick add ---------- */
+const NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,a:1,an:1};
+function quick(t){
+ let s=' '+t.toLowerCase().replace(/[^a-z0-9/ ]+/g,' ')+' ',n=1;
+ const nm=s.match(/ (\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|an?) /);
+ if(nm){n=+nm[1]||NUM[nm[1]];s=s.replace(nm[0],' ')}
+ const wr=a=>new RegExp(' '+a.replace('/','\\/')+'s? ','g');
+ let best=null,bl=0;P.forEach(p=>p.al.forEach(a=>{if(wr(a).test(s)&&a.length>bl){best=p;bl=a.length}}));
+ if(!best)return'Not sure which branch that is. Try "receptacles", "microwave", "troffers", "RTU" or "data".';
+ const zk=ZONES.find(z=>s.includes(' '+z.toLowerCase().replace(/s$/,'')));
+ if(zk)s=s.replace(new RegExp(' '+zk.toLowerCase().replace(/s$/,'').replace('/','\\/')+'s? '),' ');
+ best.al.forEach(a=>{s=s.replace(wr(a),' ')});
+ s=s.replace(/ (branch|branches|circuit|circuits|dedicated|in|for|the|at|on|to|of|drops?|lights?|units?) /g,' ').replace(/ (branch|branches|circuit|circuits|in|for|the|at|on|to|of) /g,' ').trim();
+ const zl=zk||ZONES.find(z=>s&&z.toLowerCase().startsWith(s))||(s?s.replace(/\b\w/g,c=>c.toUpperCase()):'');
+ const b=addBranch(best.k,n,zl);render();
+ const pn=S.panels.find(p=>p.id===b.pn);
+ return`Added ${n} × ${best.n}${zl?' in '+zl:''}${pn?' on '+pn.name:''}: ${b._sum||''}`;
+}
+function addBranch(k,n,z){const pr=PB[k];
+ const ok=S.panels.filter(p=>pr.p>1||pr.lt||PH[p.v].ln===120);
+ const free=p=>p.sp-(R.sched[p.id]?R.sched[p.id].poles:0);
+ const cand=pr.p>1?ok:ok.filter(p=>p.from);
+ const same=z&&S.br.find(b=>b.z===z&&b.pn&&ok.some(p=>p.id===b.pn)&&(pr.p>1||S.panels.find(p=>p.id===b.pn).from));
+ const pn=same?S.panels.find(p=>p.id===same.pn):(cand.length?cand:ok).sort((a,b)=>free(b)-free(a))[0];
+ const b={id:nid('b'),k,n:n||1,z:z||'',pn:pr.lv?'':(pn?pn.id:''),a:pr.a||0,dev:pr.dev,m:'',hr:0};
+ S.br.push(b);R=build();return b;
+}
+
+/* ---------- events ---------- */
+const save=()=>{try{localStorage.setItem('tb-elec',JSON.stringify(S))}catch(e){}window.claude?.hot?.snapshot?.(()=>S)};
+function init(){
+ const st=S.set;$('sMethod').value=st.m;$('sHr').value=st.hr;$('sSp').value=st.sp;$('sComb').value=st.comb;$('sMin').value=st.min;$('sWaste').value=st.waste;$('sVd').value=st.vd;
+ step(S.step||'br');trade(S.trade||'E');render();
+}
+function step(s){S.step=s;document.querySelectorAll('#steps button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+ document.querySelectorAll('section.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+s))}
+function trade(t){S.trade=t;$('elec').hidden=t!=='E';$('plumb').hidden=t==='E';
+ $('tE').className=t==='E'?'on':'';$('tP').className=t==='P'?'on':'off';save()}
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){step(b.dataset.s);save()}});
+$('tE').onclick=()=>trade('E');$('tP').onclick=()=>trade('P');$('back').onclick=()=>trade('E');
+[['sMethod','m'],['sHr','hr',1],['sSp','sp',1],['sComb','comb',1],['sMin','min'],['sWaste','waste',1],['sVd','vd',1]].forEach(([id,k,num])=>
+ $(id).addEventListener('change',e=>{S.set[k]=num?Math.max(0,+e.target.value||0):e.target.value;render()}));
+$('qf').addEventListener('submit',e=>{e.preventDefault();const v=$('q').value.trim();if(!v)return;$('toast').textContent=quick(v);$('q').value=''});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const br=addBranch(b.dataset.add,1,'');render();
+ $('toast').textContent='Added '+PB[br.k].n+'. Give it a zone and a count below.';});
+const edit=(sel,arr,num)=>e=>{const w=e.target.closest(sel),f=e.target.dataset.f;if(!w||!f)return;
+ const o=arr().find(x=>x.id===w.dataset[sel==='[data-b]'?'b':'p']);if(!o)return;
+ o[f]=['n','a','dev','hr','sp','len'].includes(f)?Math.max(0,+e.target.value||0):e.target.value;render()};
+$('branches').addEventListener('change',edit('[data-b]',()=>S.br));
+$('panels').addEventListener('change',edit('[data-p]',()=>S.panels));
+$('branches').addEventListener('click',e=>{const d=e.target.dataset.del;if(d){S.br=S.br.filter(b=>b.id!==d);render()}});
+$('panels').addEventListener('click',e=>{const d=e.target.dataset.del;if(d){S.panels=S.panels.filter(p=>p.id!==d);
+ S.panels.forEach(p=>{if(p.from===d)p.from=S.panels[0].id});S.br.forEach(b=>{if(b.pn===d)b.pn=''});render()}});
+$('addPanel').onclick=()=>{const n=S.panels.length;S.panels.push({id:nid('p'),name:'LP-'+n,a:125,mt:'MLO',sp:30,v:S.panels[0].v,from:S.panels[0].id,len:75});render()};
+$('list').addEventListener('change',e=>{const k=e.target.dataset.e;if(k==null)return;S.edits[k]=Math.max(0,+e.target.value||0);render()});
+$('vP').onclick=()=>{S.view='P';renderList();save()};$('vZ').onclick=()=>{S.view='Z';renderList();save()};
+$('reset').onclick=()=>{S=SAMPLE();init()};
+$('copy').onclick=async()=>{const ls=lines(R.L,false);
+ const txt=['Package\tQty\tUnit\tMaterial',...Object.keys(PK).flatMap(g=>ls.filter(x=>x.pk===g).map(x=>[PK[g][0],S.edits[x.key]??x.q,x.u,x.d].join('\t')))].join('\n');
+ try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy list',1600)};
+$('send').onclick=()=>{const ls=lines(R.L,false),code=()=>'PKG-'+Math.random().toString(36).slice(2,6).toUpperCase();
+ $('pkgs').innerHTML=Object.keys(PK).map(g=>{const c=ls.filter(x=>x.pk===g).length;return c?`<div class="pkgrow"><b>${PK[g][0]} · ${c} lines</b><span class="tag">${code()}</span><span class="sm mut">${PK[g][1]}</span></div>`:''}).join('');
+ try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}};
+$('dlgOk').onclick=()=>{try{$('dlg').close()}catch(e){$('dlg').removeAttribute('open')}};
+addEventListener('claude:export',e=>{const ls=lines(R.L,false);e.detail.setRows('#list',ls.map(x=>({Package:PK[x.pk][0],Qty:String(S.edits[x.key]??x.q),Unit:x.u,Material:x.d})))});
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem('tb-elec')||'null')}catch(e){}
+const h=window.claude?.hot;
+if(h&&h.ready)h.ready(d=>boot(d&&d.panels?d:saved));else boot(h?.data?.panels?h.data:saved);
+}
+</script>
+</body>
+</html>
