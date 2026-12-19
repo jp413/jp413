@@ -122,6 +122,13 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 .plumb{padding:40px 20px;text-align:center}
 .plumb p{max-width:52ch;margin:10px auto;color:var(--mut)}
 .x{min-height:36px;padding:4px 10px}
+.rl{margin-top:10px;padding:10px 12px;background:var(--soft);border-radius:10px}
+.rl .row{margin-top:6px}
+.lab{display:grid;grid-template-columns:76px 54px minmax(0,1fr);gap:8px;padding:6px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.lab b{text-align:right}
+.co{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.co label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 10px}
+.co input{width:76px}
 </style>
 </head>
 <body>
@@ -186,6 +193,14 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
           <label>Boxes to blank off<input type="number" min="0" id="dBl"></label>
         </div>
         <div class="row" style="margin-top:8px"><label class="ck"><input type="checkbox" id="dOld"> Building is from before 1979 (ballasts may contain PCBs)</label></div>
+        <h3 style="margin-top:16px">Labor hours</h3>
+        <p class="mut sm">For job costing only. Hours never go to vendors.</p>
+        <div class="row">
+          <label>Per fixture removed<input type="number" min="0" step="0.05" id="dHf"></label>
+          <label>Per device removed<input type="number" min="0" step="0.05" id="dHd"></label>
+          <label>Per box blanked off<input type="number" min="0" step="0.05" id="dHb"></label>
+        </div>
+        <p class="sm" id="dLab" style="margin:10px 0 0"></p>
       </div>
     </section>
 
@@ -212,6 +227,12 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
           <label>Go to #10 when a 120 V home run is over, ft<input id="sVd" type="number" min="30" step="5"></label>
         </div>
         <p class="mut sm">277 V lighting gets the same rule at 2.3 times that length. Home runs share a conduit only when the circuits are single-pole; conduit is sized by Chapter 9 fill, wire by 75 °C copper ampacity.</p>
+      </div>
+      <div class="card">
+        <h2>Your company's starting counts</h2>
+        <p class="mut sm">How your crews lay out a circuit. New branches on every job start here; branches already on this job keep their numbers.</p>
+        <div class="co" id="co"></div>
+        <div class="foot"><button id="coSave">Also save this job's run lengths and waste</button><button class="ghost" id="coReset">Back to TrueBuild's counts</button><span class="sm" id="coMsg" style="color:var(--ok)"></span></div>
       </div>
     </section>
   </div>
@@ -388,12 +409,12 @@ const MLABEL={emt:'EMT set-screw',emtc:'EMT compression',mc:'MC cable',sr:'Surfa
 /* ---------- state ---------- */
 const SAMPLE=()=>({
  scope:{job:'ti',bldg:'retail',svc:'mixed',walls:'drop',spec:'auto',fix:'new',demo:'yes'},
- set:{m:'',hr:75,sp:12,comb:3,min:'3/4',waste:10,vd:100},
- demo:{fx:40,lpf:3,dev:25,bl:8,old:false},
+ set:{m:'',hr:75,sp:12,comb:3,min:'3/4',waste:10,vd:100,...(CO.set||{})},
+ demo:{fx:40,lpf:3,dev:25,bl:8,old:false,hf:0.5,hd:0.25,hb:0.2},
  panels:[
-  {id:'p1',name:'MDP',st:'exist',make:'Square D I-Line',spare:6,exkva:62,a:400,mt:'MB',sp:30,v:'208Y/120',from:'',len:40,keep:true,rel:0},
-  {id:'p2',name:'LP-1',st:'new',make:'',spare:0,exkva:0,a:225,mt:'MLO',sp:42,v:'208Y/120',from:'p1',len:60,keep:false,rel:0},
-  {id:'p3',name:'LP-2',st:'replace',make:'',spare:0,exkva:0,a:125,mt:'MLO',sp:30,v:'208Y/120',from:'p1',len:120,keep:true,rel:14}],
+  {id:'p1',name:'MDP',st:'exist',make:'Square D I-Line',spare:6,exkva:62,a:400,mt:'MB',sp:30,v:'208Y/120',from:'',len:40,keep:true,rl:[]},
+  {id:'p2',name:'LP-1',st:'new',make:'',spare:0,exkva:0,a:225,mt:'MLO',sp:42,v:'208Y/120',from:'p1',len:60,keep:false,rl:[]},
+  {id:'p3',name:'LP-2',st:'replace',make:'',spare:0,exkva:0,a:125,mt:'MLO',sp:30,v:'208Y/120',from:'p1',len:120,keep:true,rl:[{a:20,p:1,n:12},{a:30,p:2,n:2}]}],
  br:[
   {id:'b1',k:'rec',n:8,z:'Sales floor',pn:'p2',a:20,dev:6,m:'',hr:0,w:'open',ext:false},
   {id:'b2',k:'trof',n:6,z:'Sales floor',pn:'p2',a:20,dev:12,m:'',hr:0,w:'',ext:false},
@@ -454,11 +475,15 @@ function build(){
    if(!p.make)pf.push(['bad','Name the make. Breakers only fit their own brand.']);return}
   const rp=p.st==='replace';
   add('pan-'+p.id,`Panelboard ${p.name}${rp?' (replaces existing)':''}: ${p.a} A ${p.mt==='MB'||!par?'main breaker':'MLO'}, ${p.v} 3Ø 4W, ${p.sp} circuits, copper bus`,'each','G',1,z);
-  if(rp&&p.rel>0){const zr='Distribution';
-   add('brk-'+p.id+'-rel',`Breaker, 20 A 1-pole, to suit new ${p.name}, for re-landed existing circuits`,'each','G',p.rel,zr);
-   sched[p.id].poles+=p.rel;item('pol',p.rel*2,zr);item('ww',1,zr);
-   wire('12','black',p.rel*6,zr);wire('12','white',p.rel*6,zr);
-   pf.push(['gen',`${p.rel} existing circuits re-landed: new breakers, splices in a wireway. Assumed 20 A 1P; check the old directory.`])}
+  const rl=rp?(p.rl||[]).filter(r=>r.n>0):[];
+  if(rl.length){const zr='Distribution',s0=sched[p.id];let tot=0,taps=0;
+   rl.forEach(r=>{tot+=r.n;s0.poles+=r.p*r.n;s0.bk[r.a+'A '+r.p+'P']=(s0.bk[r.a+'A '+r.p+'P']||0)+r.n;
+    add('brk-'+p.id+'-'+r.a+'-'+r.p,`Breaker, ${r.a} A ${r.p}-pole, to suit new ${p.name}`,'each','G',r.n,zr);
+    const cn=r.p+(r.p===1?1:0);taps+=r.n*cn;const g=branchWire(r.a);
+    wire(g,'black (phase-taped)',r.n*r.p*6,zr);if(r.p===1)wire(g,ph.n,r.n*6,zr)});
+   item('pol',taps,zr);item('ww',tot>30?2:1,zr);
+   pf.push(['gen',`${tot} existing circuits re-landed: matching new breakers, ${taps} splices in a wireway, 6 ft extensions.`])}
+  else if(rp)pf.push(['bad','Count the existing circuits by breaker size before this goes out.'])
   const keep=rp&&p.keep;
   const xf=par&&par.v!==p.v&&!keep;
   if(keep){p._feed=`New panelboard on the existing ${par?'feeder from '+par.name:'service conductors'}. Check that they are sized for ${p.a} A.`}
@@ -544,11 +569,22 @@ const lines=(L,byZone)=>{const m=new Map();
  const w=1+(S.set.waste||0)/100;
  return [...m.values()].map(x=>{const q=Math.ceil((x.len?x.raw*w:x.raw)/x.per-1e-9);return{...x,q,ft:x.len&&x.per>1?Math.round(x.raw*w):0}})};
 
+/* ---------- company defaults and labor ---------- */
+let CO={dev:{},set:null};try{CO=JSON.parse(localStorage.getItem('tb-co')||'null')||CO}catch(e){}
+const devOf=k=>CO.dev[k]??PB[k].dev;
+const saveCO=()=>{try{localStorage.setItem('tb-co',JSON.stringify(CO))}catch(e){}};
+const labor=()=>{const d=S.demo;if(S.scope.demo!=='yes')return[];
+ return[[`Demo: remove ${d.fx} fixtures at ${d.hf} h`,d.fx*d.hf],[`Demo: remove ${d.dev} devices at ${d.hd} h`,d.dev*d.hd],[`Demo: blank off ${d.bl} boxes at ${d.hb} h`,d.bl*d.hb]].filter(x=>x[1]>0)};
+function renderCO(){
+ $('co').innerHTML=P.filter(p=>!p.lv).map(p=>`<label>${esc(p.n)}<input type="number" min="1" data-co="${p.k}" value="${devOf(p.k)}" aria-label="${esc(p.n)} per circuit"></label>`).join('');
+ const t=labor().reduce((s,x)=>s+x[1],0);$('dLab').textContent=t?`Demo labor: ${t.toFixed(1)} hours, carried to job costing.`:'';
+}
+
 /* ---------- render ---------- */
 const STEPS=()=>[['scope','Scope'],['dist','Panels'],['br','Branches'],...(S.scope.demo==='yes'?[['demo','Demo']]:[]),['how','Fine-tune']];
 function render(){
  R=build();
- renderSteps();renderScope();renderPanels();renderBranches();renderList();
+ renderSteps();renderScope();renderPanels();renderBranches();renderList();renderCO();
  const ls=lines(R.L,false),circ=S.br.reduce((s,b)=>s+(PB[b.k]&&!PB[b.k].lv?(b.n|0):0),0);
  $('stats').innerHTML=[[circ,'branch circuits'],[S.panels.length,'panels'],[ls.length,'material lines']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
  const zb=ZB[S.scope.bldg]||[];
@@ -598,10 +634,16 @@ function renderPanels(){
     <label>Main<select data-f="mt"${i?'':' disabled'}><option value="MB"${p.mt==='MB'?' selected':''}>Main breaker</option><option value="MLO"${p.mt==='MLO'?' selected':''}>MLO</option></select></label>
     <label>Circuits${sel('sp',SPACES,p.sp)}</label>
     <label>Voltage${sel('v',Object.keys(PH),p.v)}</label>
-    ${rp?`<label>Existing circuits to re-land<input type="number" min="0" data-f="rel" value="${p.rel}"></label>
-    <label class="ck"><input type="checkbox" data-f="keep"${p.keep?' checked':''}> Reuse the existing feeder</label>`:''}
+    ${rp?`<label class="ck"><input type="checkbox" data-f="keep"${p.keep?' checked':''}> Reuse the existing feeder</label>`:''}
     ${rp&&p.keep?'':`<label>Fed from<select data-f="from"${i?'':' disabled'}>${opts}</select></label><label>Feeder ft<input type="number" min="5" data-f="len" value="${p.len}"></label>`}`}
    </div>
+   ${rp?`<div class="rl"><div class="sm"><b>Existing circuits to re-land</b> · count them off the old directory</div>
+    ${(p.rl||[]).map((r,j)=>`<div class="row" data-rl="${j}">
+     <label>Breaker<select data-rf="a">${STD.filter(a=>a<=100).map(a=>`<option${a===r.a?' selected':''}>${a}</option>`).join('')}</select></label>
+     <label>Poles<select data-rf="p">${[1,2,3].map(a=>`<option${a===r.p?' selected':''}>${a}</option>`).join('')}</select></label>
+     <label>How many<input type="number" min="0" data-rf="n" value="${r.n}"></label>
+     <button class="ghost x" data-rldel="${j}">Remove</button></div>`).join('')}
+    <div class="foot"><button class="x" data-rladd="1">Add a breaker size</button></div></div>`:''}
    <div class="panel" style="margin-top:10px">
     <div class="sm">${ex?'Spare spaces used':'Spaces'} ${s.poles} of ${s.cap}</div><div class="meter"><i style="width:${sp}%"${s.over?' class="hot"':''}></i></div>
     <div class="sm">Load ${Math.round(s.load/1000)} kVA ≈ ${Math.round(s.amps)} A of ${p.a} A${ex?' (existing plus new)':''}</div><div class="meter"><i style="width:${pct}%"${pct>80?' class="hot"':''}></i></div>
@@ -610,7 +652,7 @@ function renderPanels(){
    ${(R.pflags[p.id]||[]).map(([c,t])=>`<span class="flag${c==='bad'?' bad':''}">${esc(t)}</span>`).join('')}
   </div>`}).join('');
 }
-function presetBtn(p){return`<button data-add="${p.k}"><b>${esc(p.n)}</b><span>${p.lv?'Rough-in only':`${p.a} A ${p.p}P · ${gName(branchWire(p.a))} · ${p.dev} per circuit`}</span></button>`}
+function presetBtn(p){return`<button data-add="${p.k}"><b>${esc(p.n)}</b><span>${p.lv?'Rough-in only':`${p.a} A ${p.p}P · ${gName(branchWire(p.a))} · ${devOf(p.k)} per circuit`}</span></button>`}
 function renderBranches(){
  const ft=FEAT[S.scope.bldg]||[];
  $('presets').innerHTML=(ft.length?`<p class="grp">Most used on ${esc(ansLabel('bldg').toLowerCase())} jobs</p><div class="presets">${ft.map(k=>presetBtn(PB[k])).join('')}</div>`:'')+
@@ -643,6 +685,8 @@ function renderList(){
   return`<div class="pk"><h3>${esc(byZ?g:PK[g][0])}</h3><span>${rows.length} lines${byZ?'':' · '+PK[g][1]}</span></div>`+rows.map(x=>{
    const ed=!byZ&&S.edits[x.key]!=null,q=ed?S.edits[x.key]:x.q;
    return`<div class="ln${ed?'':' gen'}"><input type="number" min="0" aria-label="Quantity" ${byZ?'readonly':`data-e="${esc(x.key)}"`} value="${q}"><span class="u">${esc(x.u)}</span><div>${esc(x.d)}${x.ft?`<small>${x.ft.toLocaleString()} ft incl. ${S.set.waste}% waste</small>`:''}${byZ?'':`<small>${esc([...new Set([...R.L.values()].filter(e=>e.key===x.key).map(e=>e.z))].join(', '))}</small>`}</div></div>`}).join('')}).join('');
+ const lb=labor();if(!byZ&&lb.length)$('list').insertAdjacentHTML('beforeend',`<div class="pk"><h3>Labor · job costing only</h3><span>Not sent to vendors</span></div>`+
+  lb.map(([d,h])=>`<div class="lab"><b>${h.toFixed(1)}</b><span class="mut sm">hr</span><span>${esc(d)}</span></div>`).join(''));
  $('vP').classList.toggle('on',!byZ);$('vZ').classList.toggle('on',byZ);
 }
 
@@ -672,7 +716,7 @@ function addBranch(k,n,z,ext){const pr=PB[k];
  const cand=pr.p>1?ok:ok.filter(p=>p.from);
  const same=z&&S.br.find(b=>b.z===z&&b.pn&&ok.some(p=>p.id===b.pn)&&(pr.p>1||S.panels.find(p=>p.id===b.pn).from));
  const pn=same?S.panels.find(p=>p.id===same.pn):(cand.length?cand:ok).slice().sort((a,b)=>free(b)-free(a))[0];
- const b={id:nid('b'),k,n:n||1,z:z||'',pn:pr.lv?'':(pn?pn.id:''),a:pr.a||0,dev:pr.dev,m:'',hr:0,w:'',ext:!!ext&&!pr.lv&&pr.p===1};
+ const b={id:nid('b'),k,n:n||1,z:z||'',pn:pr.lv?'':(pn?pn.id:''),a:pr.a||0,dev:devOf(k),m:'',hr:0,w:'',ext:!!ext&&!pr.lv&&pr.p===1};
  S.br.push(b);R=build();return b;
 }
 
@@ -690,7 +734,7 @@ function applyJob(v){
 const save=()=>{try{localStorage.setItem('tb-elec2',JSON.stringify(S))}catch(e){}};
 function init(){
  const st=S.set;$('sMethod').value=st.m||'';$('sHr').value=st.hr;$('sSp').value=st.sp;$('sComb').value=st.comb;$('sMin').value=st.min;$('sWaste').value=st.waste;$('sVd').value=st.vd;
- const dm=S.demo;$('dFx').value=dm.fx;$('dLpf').value=dm.lpf;$('dDev').value=dm.dev;$('dBl').value=dm.bl;$('dOld').checked=!!dm.old;
+ const dm=S.demo;$('dFx').value=dm.fx;$('dLpf').value=dm.lpf;$('dDev').value=dm.dev;$('dBl').value=dm.bl;$('dOld').checked=!!dm.old;$('dHf').value=dm.hf??0.5;$('dHd').value=dm.hd??0.25;$('dHb').value=dm.hb??0.2;
  trade(S.trade||'E');render();
 }
 function go(s){S.step=s;render();scrollTo({top:0,behavior:'smooth'})}
@@ -707,7 +751,10 @@ $('goBuild').onclick=()=>{QS.forEach(q=>{if(!S.scope[q.k])S.scope[q.k]=q.o[0][0]
 $('tE').onclick=()=>trade('E');$('tP').onclick=()=>trade('P');$('back').onclick=()=>trade('E');
 [['sMethod','m'],['sHr','hr',1],['sSp','sp',1],['sComb','comb',1],['sMin','min'],['sWaste','waste',1],['sVd','vd',1]].forEach(([id,k,num])=>
  $(id).addEventListener('change',e=>{S.set[k]=num?Math.max(0,+e.target.value||0):e.target.value;render()}));
-[['dFx','fx'],['dLpf','lpf'],['dDev','dev'],['dBl','bl']].forEach(([id,k])=>$(id).addEventListener('change',e=>{S.demo[k]=Math.max(0,+e.target.value||0);render()}));
+[['dFx','fx'],['dLpf','lpf'],['dDev','dev'],['dBl','bl'],['dHf','hf'],['dHd','hd'],['dHb','hb']].forEach(([id,k])=>$(id).addEventListener('change',e=>{S.demo[k]=Math.max(0,+e.target.value||0);render()}));
+$('co').addEventListener('change',e=>{const k=e.target.dataset.co;if(!k)return;CO.dev[k]=Math.max(1,+e.target.value||1);saveCO();renderBranches();$('coMsg').textContent='Saved for your company.'});
+$('coSave').onclick=()=>{const t=S.set;CO.set={hr:t.hr,sp:t.sp,comb:t.comb,min:t.min,waste:t.waste,vd:t.vd};saveCO();$('coMsg').textContent='Run lengths and waste saved. New jobs start with them.'};
+$('coReset').onclick=()=>{CO={dev:{},set:null};saveCO();render();$('coMsg').textContent="Back to TrueBuild's counts."};
 $('dOld').addEventListener('change',e=>{S.demo.old=e.target.checked;render()});
 $('qf').addEventListener('submit',e=>{e.preventDefault();const v=$('q').value.trim();if(!v)return;$('toast').textContent=quick(v);$('q').value=''});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const br=addBranch(b.dataset.add,1,'');render();
@@ -719,10 +766,15 @@ const edit=(sel,key,arr)=>e=>{const w=e.target.closest(sel),f=e.target.dataset.f
 $('branches').addEventListener('change',edit('[data-b]','b',()=>S.br));
 $('panels').addEventListener('change',edit('[data-p]','p',()=>S.panels));
 $('branches').addEventListener('click',e=>{const d=e.target.dataset.del;if(d){S.br=S.br.filter(b=>b.id!==d);render()}});
+$('panels').addEventListener('change',e=>{const f=e.target.dataset.rf;if(!f)return;const p=S.panels.find(x=>x.id===e.target.closest('[data-p]').dataset.p);
+ p.rl[+e.target.closest('[data-rl]').dataset.rl][f]=Math.max(0,+e.target.value||0);render()});
+$('panels').addEventListener('click',e=>{const w=e.target.closest('[data-p]');if(!w)return;const p=S.panels.find(x=>x.id===w.dataset.p);
+ if(e.target.dataset.rladd){(p.rl=p.rl||[]).push({a:20,p:1,n:1});render();return}
+ if(e.target.dataset.rldel!=null){p.rl.splice(+e.target.dataset.rldel,1);render();return}});
 $('panels').addEventListener('click',e=>{const sb=e.target.closest('[data-st]');if(sb){const p=S.panels.find(x=>x.id===sb.closest('[data-p]').dataset.p);p.st=sb.dataset.st;render();return}
  const d=e.target.dataset.del;if(d){S.panels=S.panels.filter(p=>p.id!==d);
  S.panels.forEach(p=>{if(p.from===d)p.from=S.panels[0].id});S.br.forEach(b=>{if(b.pn===d)b.pn=''});render()}});
-$('addPanel').onclick=()=>{const n=S.panels.length;S.panels.push({id:nid('p'),name:'LP-'+n,st:'new',make:'',spare:0,exkva:0,a:125,mt:'MLO',sp:30,v:S.panels[0].v,from:S.panels[0].id,len:75,keep:false,rel:0});render()};
+$('addPanel').onclick=()=>{const n=S.panels.length;S.panels.push({id:nid('p'),name:'LP-'+n,st:'new',make:'',spare:0,exkva:0,a:125,mt:'MLO',sp:30,v:S.panels[0].v,from:S.panels[0].id,len:75,keep:false,rl:[]});render()};
 $('list').addEventListener('change',e=>{const k=e.target.dataset.e;if(k==null)return;S.edits[k]=Math.max(0,+e.target.value||0);render()});
 $('vP').onclick=()=>{S.view='P';renderList();save()};$('vZ').onclick=()=>{S.view='Z';renderList();save()};
 $('reset').onclick=()=>{S=SAMPLE();init()};
@@ -742,7 +794,7 @@ $('dlgOk').onclick=()=>{try{$('dlg').close()}catch(e){$('dlg').removeAttribute('
 addEventListener('claude:export',e=>{const ls=lines(R.L,false);e.detail.setRows('#list',ls.map(x=>({Package:PK[x.pk][0],Qty:String(S.edits[x.key]??x.q),Unit:x.u,Material:x.d})))});
 
 let saved=null;try{saved=JSON.parse(localStorage.getItem('tb-elec2')||'null')}catch(e){}
-const boot=d=>{S=d&&d.panels&&d.scope?d:SAMPLE();init()};
+const boot=d=>{S=d&&d.panels&&d.scope?d:SAMPLE();S.panels.forEach(p=>{if(!p.rl)p.rl=p.rel?[{a:20,p:1,n:p.rel}]:[]});init()};
 const h=window.claude?.hot;
 if(h&&h.ready){h.snapshot?.(()=>S);h.ready(d=>boot(d&&d.panels&&d.scope?d:saved))}else boot(h?.data?.scope?h.data:saved);
 }
