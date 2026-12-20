@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Electrical takeoff builder</title>
-<meta name="claude:search" content="A working prototype of an electrical material takeoff builder for commercial electricians. Start a new named job or open the sample, answer a short scope interview (new or retrofit, building type, panels, walls and ceilings, spec, fixtures, demo), mark panels as new, existing or replaced, then type branches the way you'd say them (48 troffers exam rooms, walk-in cooler 30a 3p kitchen) or pick presets. Zones can be repeated for typical rooms or shells. The material list builds itself with conduit or MC, boxes, wire, breakers, disconnects, fixtures and demo items, and goes out to vendors as quote packages.">
+<meta name="claude:search" content="A working prototype of an electrical material takeoff builder for commercial electricians. Drop electrical prints, plumbing prints and supporting documents (architectural, civil, specs) into separate bins; it reads sheet numbers and scales, checks the set for missing sheets, unverified scales and scope traps, lets you count symbols, trace runs to linear feet, have Claude read panel schedules and fixture counts, and drafts a scope of work with open items. Start a new named job or open the sample, answer a short scope interview (new or retrofit, building type, panels, walls and ceilings, spec, fixtures, demo), mark panels as new, existing or replaced, then type branches the way you'd say them (48 troffers exam rooms, walk-in cooler 30a 3p kitchen) or pick presets. Zones can be repeated for typical rooms or shells. The material list builds itself with conduit or MC, boxes, wire, breakers, disconnects, fixtures and demo items, and goes out to vendors as quote packages.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -166,6 +166,33 @@ dialog h3{margin:16px 0 6px}
 .gt.on{display:block}
 .gt.err{background:var(--bad);color:#fff}
 .gt button{min-height:36px;padding:2px 12px;margin:4px 0 0 8px;font-size:13px;background:transparent;color:inherit;border-color:currentColor}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+.bin{border:2px dashed var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px;cursor:pointer;min-height:110px;position:relative;background:var(--card)}
+.bin:hover,.bin.over{border-color:var(--acc);background:var(--accs)}
+.bin:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.bin input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.bin b{font-size:16px}.bin span{font-size:13px;color:var(--mut)}.bin .bc{color:var(--ink);font-weight:600;margin-top:auto}
+.busy{font-size:14px;color:var(--acc);font-weight:600;min-height:0;margin:8px 0 0}
+.shl{display:grid;gap:6px;margin-top:6px}
+.sh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 12px;background:var(--card)}
+.sh.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.sh button.open{text-align:left;border:0;background:transparent;padding:4px 0;flex:1 1 220px;font-weight:500}
+.vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.vbar select{min-height:40px}
+.vwrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:72vh;margin-top:8px}
+.vin{position:relative}
+.vin canvas{display:block;width:100%;height:auto}
+.vin svg{position:absolute;inset:0;width:100%;height:100%}
+.vin.tap svg{cursor:crosshair}
+.vmiss{padding:30px 16px;text-align:center;color:#5d6672}
+.tool{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0}
+.tool label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
+.tool label input,.tool label select{color:var(--ink)}
+.cnts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cnt{font-size:13px;background:var(--soft);border-radius:99px;padding:4px 10px;display:inline-flex;align-items:center;gap:4px}
+.scope{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:10px;padding:12px;max-height:440px;overflow:auto}
+.aiout ul{margin:2px 0;padding-left:18px}
+table.mini{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}table.mini td,table.mini th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}table.mini .n{text-align:right}
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block!important;color:#000;font:11pt/1.35 Inter,system-ui,sans-serif}
  #print table{width:100%;border-collapse:collapse;margin:6px 0 14px}#print td,#print th{border-bottom:1px solid #ccc;padding:3px 6px;text-align:left;vertical-align:top}
@@ -185,8 +212,8 @@ dialog h3{margin:16px 0 6px}
 <div class="hero">
   <div>
     <h1>Electrical takeoff</h1>
-    <p>Answer a few scope questions, mark the panels, then type branches the way you'd say them. The material list writes itself. Amber quantities are TrueBuild's estimate until you change them.</p>
-    <div class="jobl"><span id="jobLine"></span><button id="newJob">New job</button><button class="ghost" id="loadSample">Open the sample</button></div>
+    <p>Answer a few scope questions, mark the panels, then type branches the way you'd say them, or start from the drawings. The material list writes itself. Amber quantities are TrueBuild's estimate until you change them.</p>
+    <div class="jobl"><span id="jobLine"></span><button id="newJob">New job</button><button class="ghost" data-s="dwg">Start from drawings</button><button class="ghost" id="loadSample">Open the sample</button></div>
   </div>
   <div class="stats" id="stats"></div>
 </div>
@@ -208,6 +235,33 @@ dialog h3{margin:16px 0 6px}
       <div id="scNote"></div>
       <div id="qs"></div>
       <div class="sets" id="sets"></div>
+    </section>
+
+
+    <section class="pane" id="p-dwg">
+      <div class="card">
+        <h2>Drawings</h2>
+        <p class="mut sm" style="margin:4px 0 0">Put each trade's prints in its own bin. TrueBuild reads the sheet numbers and scales, moves a sheet dropped in the wrong bin, and checks the set the way an experienced estimator would. No drawings? <button class="ghost x" data-s="dist" type="button">Skip to panels</button></p>
+        <div class="bins">
+          <label class="bin" data-bin="E"><input type="file" accept="application/pdf,.pdf,image/*" multiple data-up="E"><b>Electrical prints</b><span>E, EM, FA and T sheets</span><span class="bc" id="bcE"></span></label>
+          <label class="bin" data-bin="P"><input type="file" accept="application/pdf,.pdf,image/*" multiple data-up="P"><b>Plumbing prints</b><span>P and PL sheets</span><span class="bc" id="bcP"></span></label>
+          <label class="bin" data-bin="S"><input type="file" accept="application/pdf,.pdf,image/*" multiple data-up="S"><b>Supporting documents</b><span>Architectural, civil, mechanical, kitchen, specs</span><span class="bc" id="bcS"></span></label>
+        </div>
+        <p class="busy" id="dBusy" role="status" aria-live="polite"></p>
+        <p class="hint">PDF sets or photos of sheets. Files stay in this browser; the job keeps the sheet list, your counts and traces.</p>
+      </div>
+      <div id="dChk"></div>
+      <div id="dList"></div>
+      <div class="card" id="dView" hidden>
+        <div class="vbar"><h3 id="vName"></h3>
+          <div class="row" style="gap:6px;align-items:center"><select id="vBin" aria-label="Bin"><option value="E">Electrical</option><option value="P">Plumbing</option><option value="S">Supporting</option></select><button id="vOut" aria-label="Zoom out">−</button><button id="vFit">Fit</button><button id="vInz" aria-label="Zoom in">+</button></div></div>
+        <div class="seg" id="vTools" style="width:max-content;max-width:100%"></div>
+        <div class="vwrap" id="vWrap"><div class="vin" id="vIn"><canvas class="pg"></canvas><svg id="vSvg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"></svg></div><div class="vmiss" id="vMiss" hidden></div></div>
+        <div id="vTool"></div>
+        <div id="vInfo"></div>
+      </div>
+      <div class="card" id="dPl" hidden></div>
+      <div class="card" id="dScope"></div>
     </section>
 
     <section class="pane" id="p-dist">
@@ -309,7 +363,7 @@ dialog h3{margin:16px 0 6px}
       <div class="foot">
         <button class="pri" id="send">Send for quotes</button>
         <button id="copy">Copy list</button>
-        <button id="print1">Print or PDF</button>
+        <button id="print1">Download RFQ</button>
       </div>
     </div>
   </aside>
@@ -322,6 +376,7 @@ dialog h3{margin:16px 0 6px}
     <p>This account runs electrical. Plumbing is open to you at no charge for a limited time, using the phase and system builder that is already live: pick a system like sanitary, and it brings the pipe, joints and fittings with it.</p>
     <button class="pri" id="back">Back to electrical</button>
   </div>
+  <div id="plumbSum"></div>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgT">
@@ -339,7 +394,7 @@ dialog h3{margin:16px 0 6px}
   <p class="mut sm" style="margin:0">Every package carries its own code in the subject line, so replies file against the right one.</p>
   <div id="pkgs"></div>
   <div id="sentMsg"></div>
-  <div class="foot"><button class="pri" id="dlgSend">Send</button><button id="dlgPrint">Print or PDF</button><button class="ghost" id="dlgOk">Close</button></div>
+  <div class="foot"><button class="pri" id="dlgSend">Send</button><button id="dlgPrint">Download RFQ</button><button class="ghost" id="dlgOk">Close</button></div>
 </dialog>
 
 <div class="gt" id="toast" role="status" aria-live="polite"></div>
@@ -529,11 +584,12 @@ const unitOf=pr=>pr.lv?'drop':pr.k==='exit'?'exit':pr.lt?'fixture':pr.eq?'unit':
 
 /* ---------- state ---------- */
 const BASESET=()=>({m:'',hr:75,sp:12,comb:3,min:'3/4',waste:10,vd:100,...(CO.set||{})});
-const BLANK=()=>({job:{name:'',addr:'',due:''},sample:false,scope:{},set:BASESET(),
+const DW=()=>({sheets:[],open:'',ltc:{},conf:[],scopeAI:''});
+const BLANK=()=>({dwg:DW(),job:{name:'',addr:'',due:''},sample:false,scope:{},set:BASESET(),
  demo:{fx:0,lpf:2,lt:'fl',dev:0,bl:0,old:false,hf:0.5,hd:0.25,hb:0.2},
  panels:[{id:'p1',name:'MDP',st:'new',make:'',spare:0,exkva:null,a:200,mt:'MB',sp:42,v:'208Y/120',from:'',len:40,keep:false,rl:[]}],
  br:[],edits:{},custom:[],view:'P',step:'scope',trade:'E',open:''});
-const SAMPLE=()=>({job:{name:'JOB-00031 · Eastgate retail tenant finish-out',addr:'1400 Eastgate Blvd, Suite 6',due:''},sample:true,
+const SAMPLE=()=>({dwg:DW(),job:{name:'JOB-00031 · Eastgate retail tenant finish-out',addr:'1400 Eastgate Blvd, Suite 6',due:''},sample:true,
  scope:{job:'ti',bldg:'retail',svc:'mixed',walls:'drop',spec:'auto',fix:'new',demo:'yes'},
  set:BASESET(),
  demo:{fx:40,lpf:3,lt:'fl',dev:25,bl:8,old:false,hf:0.5,hd:0.25,hb:0.2},
@@ -769,11 +825,11 @@ const labor=()=>{const d=S.demo;if(S.scope.demo!=='yes')return[];
  return[[`Demo: remove ${d.fx} fixtures at ${d.hf} h`,d.fx*d.hf],[`Demo: remove ${d.dev} devices at ${d.hd} h`,d.dev*d.hd],[`Demo: blank off ${d.bl} boxes at ${d.hb} h`,d.bl*d.hb]].filter(x=>x[1]>0)};
 
 /* ---------- render ---------- */
-const STEPS=()=>[['scope','Scope'],['dist','Panels'],['br','Branches'],...(S.scope.demo==='yes'?[['demo','Demo']]:[]),['how','Settings']];
+const STEPS=()=>[['scope','Scope'],['dwg','Drawings'],['dist','Panels'],['br','Branches'],...(S.scope.demo==='yes'?[['demo','Demo']]:[]),['how','Settings']];
 let FLASH='';
 function render(){
  R=build();
- renderHero();renderSteps();renderScope();renderPanels();renderBranches();renderList();renderCO();renderNav();
+ renderHero();renderSteps();renderScope();renderPanels();renderBranches();renderList();renderCO();renderNav();renderDwg();
  const ls=lines(R.L,false),circ=S.br.reduce((s,b)=>s+(PB[b.k]&&!PB[b.k].lv?(b.n|0):0),0);
  setH('stats',[[circ,'branch circuits'],[S.panels.length,'panels'],[ls.length+S.custom.length,'material lines']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join(''));
  const zb=ZB[S.scope.bldg]||[];
@@ -865,7 +921,7 @@ function card(b){const pr=PB[b.k],fl=R.flags[b.id]||[],ej=existingJob(),one=pr.d
  const cOpts=b.k==='exit'?o('','Area lighting circuit if there is one',b.c)+o('own','Own circuit',b.c)+(ej?o('ext','Extend existing',b.c)+o('swap','Swap only, reuse circuit',b.c):''):
   ej?o('','New circuit',b.c)+o('ext','Extend existing',b.c)+o('swap','Swap only, reuse circuit',b.c):'';
  return`<div class="br" data-b="${b.id}">
-   <div class="hd"><h3>${esc(b.name||pr.n)}</h3><button class="ghost x" data-del="${b.id}">Remove</button></div>
+   <div class="hd"><h3>${esc(b.name||pr.n)}${b.src?` <span class="tag">${esc(b.src)}</span>`:''}</h3><button class="ghost x" data-del="${b.id}">Remove</button></div>
    <div class="sum">${esc(b._sum||'')}${b._hr?' · '+esc(b._hr):''}</div>
    <div class="row">
     ${pr.conn?`<label class="w">What it is<input data-f="name" value="${esc(b.name)}" placeholder="Air compressor"></label>`:''}
@@ -1040,6 +1096,7 @@ const code=()=>'PKG-'+Math.random().toString(36).slice(2,6).toUpperCase();
 function checks(){const bad=[],look=[],info=[];
  S.panels.forEach(p=>(R.pflags[p.id]||[]).forEach(f=>{if(f[0]==='bad')bad.push(p.name+': '+f[1]);else if(f[0]==='chk')look.push(p.name+': '+f[1])}));
  S.br.forEach(b=>(R.flags[b.id]||[]).forEach(f=>{if(f[0]==='bad')bad.push(`${b.name||PB[b.k].n} (${b.z||'no zone'}): ${f[1]}`)}));
+ dwgChecks().filter(c=>c.lv!=='info').forEach(c=>look.push('Drawings: '+c.t));
  if(!S.job.name)look.push("Name the job so vendors know what they're pricing.");
  const unl=S.br.filter(b=>!b.z).length;if(unl)look.push(`${plural(unl,'branch')} ${unl>1?'have':'has'} no zone. Fine to send, harder to pick on site.`);
  const ls=lines(R.L,false);
@@ -1065,7 +1122,7 @@ function renderSend(){const c=checks();
  $('dlgSend').textContent=tgt.length?`${c.bad.length?'Send anyway':'Send'} to ${plural(tgt.length,'vendor')}`:'Add a vendor email to send';
 }
 function openSend(){if(!S.codes)S.codes={};Object.keys(PK).forEach(g=>{if(!S.codes[g])S.codes[g]=code()});save();
- setH('sentMsg',S.sentAt?`<div class="sent">Last sent ${esc(S.sentAt)}. Sending again goes out as a revision with the same codes.</div>`:'');
+ setH('sentMsg',S.sentAt?`<div class="sent">Last prepared ${esc(S.sentAt)}. Sending again goes out as a revision with the same codes.</div>`:'');
  renderSend();try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}}
 
 /* ---------- copy and print ---------- */
@@ -1073,10 +1130,12 @@ const jobHead=()=>[`RFQ · ${S.job.name||'Untitled job'}`,S.job.addr?'Deliver to
 function textList(){const byZ=S.view==='Z',gs=groupRows(byZ),o=[...jobHead(),''];
  gs.forEach(g=>{o.push(g.title+(byZ?'':' ('+S.codes?.[g.id]+')').replace(' (undefined)',''));o.push((byZ?'':'Line\t')+'Qty\tUnit\tMaterial');g.rows.forEach(r=>o.push((byZ?'':r.no+'\t')+[r.q,r.u,r.d].join('\t')));o.push('')});
  return o.join('\n')}
-function printView(){const byZ=S.view==='Z',gs=groupRows(byZ);
- $('print').innerHTML=`<h1>${esc(S.job.name||'Untitled job')}</h1><p class="s">${esc([S.job.addr,S.job.due?'Quotes due '+S.job.due:'',byZ?'Pick list by zone':'Request for quote'].filter(Boolean).join(' · '))}</p>`+
-  gs.map(g=>`<h2>${esc(g.title)}${!byZ&&S.codes?.[g.id]?' · '+S.codes[g.id]:''}</h2><p class="s">${esc(g.sub)}</p><table><tr>${byZ?'':'<th>Line</th>'}<th>Qty</th><th>Unit</th><th>Material</th></tr>${g.rows.map(r=>`<tr>${byZ?'':`<td>${r.no}</td>`}<td class="q">${r.q}</td><td>${esc(r.u)}</td><td>${esc(r.d)}</td></tr>`).join('')}</table>`).join('');
- window.print()}
+function rfqHTML(){const byZ=S.view==='Z',gs=groupRows(byZ),t=esc(S.job.name||'Untitled job');
+ return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>RFQ · ${t}</title><style>body{font:11pt/1.4 system-ui,sans-serif;color:#111;max-width:900px;margin:24px auto;padding:0 16px}table{width:100%;border-collapse:collapse;margin:6px 0 18px}td,th{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}td.q{text-align:right;width:60px}h1{font-size:18pt;margin:0}h2{font-size:13pt;margin:18px 0 2px}.s{color:#555}</style></head><body>
+<h1>${t}</h1><p class="s">${esc([S.job.addr?'Deliver to '+S.job.addr:'',S.job.due?'Quotes due '+S.job.due:'',byZ?'Pick list by zone':'Request for quote'].filter(Boolean).join(' · '))}</p>`+
+  gs.map(g=>`<h2>${esc(g.title)}${!byZ&&S.codes?.[g.id]?' · '+S.codes[g.id]:''}</h2><p class="s">${esc(g.sub)}</p><table><tr>${byZ?'':'<th>Line</th>'}<th>Qty</th><th>Unit</th><th>Material</th></tr>${g.rows.map(r=>`<tr>${byZ?'':`<td>${r.no}</td>`}<td class="q">${r.q}</td><td>${esc(r.u)}</td><td>${esc(r.d)}</td></tr>`).join('')}</table>`).join('')+
+  `<p class="s">Quote each package with its code in the subject line. Open in a browser and print to PDF if you need a PDF.</p></body></html>`}
+const downloadRFQ=()=>{if(!S.codes){S.codes={};Object.keys(PK).forEach(g=>S.codes[g]=code())}saveFile(`rfq-${slug(S.job.name)}.html`,rfqHTML(),'text/html')};
 
 /* ---------- events ---------- */
 let pd=false,pend=false;
@@ -1094,7 +1153,7 @@ function trade(t){S.trade=t;$('elec').hidden=t!=='E';$('plumb').hidden=t==='E';
  $('tE').className=t==='E'?'on':'';$('tP').className=t==='P'?'on':'off';save()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-s],[data-undo],[data-send],[data-go]');if(!b)return;
  if(b.dataset.undo){undo();return}if(b.dataset.send){openSend();return}
- if(b.dataset.go){QS.forEach(q=>{if(!S.scope[q.k]){S.scope[q.k]=q.o[0][0];if(q.k==='svc')applySvc(S.scope.svc)}});S.open='';go('dist');return}
+ if(b.dataset.go){QS.forEach(q=>{if(!S.scope[q.k]){S.scope[q.k]=q.o[0][0];if(q.k==='svc')applySvc(S.scope.svc)}});S.open='';go(S.dwg.sheets.length?'dwg':'dist');return}
  go(b.dataset.s)});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(!b)return;S.open=b.dataset.chip;go('scope');
  setTimeout(()=>{const q=$('q-'+S.open);q&&q.scrollIntoView({block:'center'})},50)});
@@ -1162,7 +1221,7 @@ $('clf').addEventListener('submit',e=>{e.preventDefault();const d=$('clD').value
  S.custom.push({id:nid('c'),d,q:Math.max(1,+$('clQ').value||1),u:$('clU').value.trim()||'each',pk:$('clP').value});$('clD').value='';$('clQ').value=1;render();toast('Line added to '+PK[$('clP').value][0]+'.',[['Undo',undo]])});
 $('vP').onclick=()=>{S.view='P';renderList();save()};$('vZ').onclick=()=>{S.view='Z';renderList();save()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(textList());$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy list',1600)};
-$('print1').onclick=printView;$('dlgPrint').onclick=()=>{S.view='P';renderList();printView()};
+$('print1').onclick=downloadRFQ;$('dlgPrint').onclick=()=>{S.view='P';renderList();downloadRFQ()};
 $('send').onclick=openSend;
 $('dName').addEventListener('change',e=>{S.job.name=e.target.value.trim();if(S.job.name)S.sample=false;render();renderSend()});
 $('dDue').addEventListener('change',e=>{S.job.due=e.target.value;render();renderSend()});
@@ -1172,14 +1231,432 @@ $('vend').addEventListener('click',e=>{if(!e.target.closest('[data-vdel]'))retur
 $('addV').onclick=()=>{CO.vendors.push({id:nid('v'),n:'Vendor '+(CO.vendors.length+1),e:'',pk:{C:1,W:1,G:0,L:0}});saveCO();renderSend()};
 $('dlgSend').onclick=()=>{const gs=groupRows(false),to=CO.vendors.filter(v=>v.e).map(v=>[v.n,gs.filter(g=>v.pk[g.id]).map(g=>g.title)]).filter(x=>x[1].length);
  S.sentAt=new Date().toLocaleString();save();
- setH('sentMsg',`<div class="sent"><b>Sent.</b> ${to.map(([n,p])=>esc(n)+' gets '+esc(p.join(', '))).join('; ')}. Replies with ${Object.values(S.codes).join(', ')} in the subject file against this job.<br><span class="sm">Prototype: nothing leaves this page. In TrueBuild this emails each vendor.</span></div>`)};
+ 
+ setH('sentMsg',`<div class="sent"><b>Ready to go. Nothing was emailed: this is a prototype.</b> In TrueBuild, ${to.map(([n,p])=>esc(n)+' would get '+esc(p.join(', '))).join('; ')}, and replies with ${Object.values(S.codes).join(', ')} in the subject would file against this job. To send it yourself now, download the RFQ.</div>`)};
 $('dlgOk').onclick=()=>{try{$('dlg').close()}catch(e){$('dlg').removeAttribute('open')}};
 addEventListener('claude:export',e=>{e.detail.setRows('#list',groupRows(false).flatMap(g=>g.rows.map(r=>({Package:g.title,Line:r.no,Qty:String(r.q),Unit:r.u,Material:r.d}))))});
+
+/* ---------- drawings: bins, sheet reading, scale, count, trace ---------- */
+const FILES=new Map(),TEXT=new Map(),CAN=new Map();
+const V={tool:'look',ct:'',cz:'',ts:'',tp:'',tz:'',cur:[],cal:[],zoom:1,busy:''};
+let AI=null,AIT=null,DL=null;
+const BINS={E:'Electrical',P:'Plumbing',S:'Supporting'};
+const DISC={A:'Architectural',C:'Civil',M:'Mechanical',K:'Kitchen',S:'Structural',L:'Landscape',FP:'Fire protection',ID:'Interiors',G:'General',SPEC:'Specifications',T:'Technology',FA:'Fire alarm'};
+const PFX_E=['E','EM','EP','EL','ES','ED','FA','T','TN','LV'],PFX_P=['P','PL','PD','PP'];
+const binOf=px=>PFX_E.includes(px)?'E':PFX_P.includes(px)?'P':px?'S':'';
+const normNo=s=>String(s||'').toUpperCase().replace(/[\s_]/g,'').replace(/^([A-Z]+)-?/,'$1');
+const showNo=s=>{const m=String(s||'').match(/^([A-Z]+)(.*)$/);return m?m[1]+'-'+m[2]:s};
+const FULL=[[36,24],[42,30],[48,36],[34,22],[44,34],[30,42],[42,60]];
+const isFull=(w,h)=>{const a=Math.max(w,h),b=Math.min(w,h);return FULL.some(([x,y])=>Math.abs(a-Math.max(x,y))<1.5&&Math.abs(b-Math.min(x,y))<1.5)||a>=30};
+const PF=[['wc','Water closet'],['ur','Urinal'],['lav','Lavatory'],['sk','Sink'],['ms','Mop sink'],['shw','Shower'],['ewc','Drinking fountain'],['fd','Floor drain'],['fs','Floor sink'],['hb','Hose bibb'],['co','Cleanout'],['wh','Water heater'],['rd','Roof drain'],['gi','Grease interceptor'],['gas','Gas outlet / appliance']];
+const PFN=Object.fromEntries(PF.map(([k,n])=>['pl:'+k,n]));
+const CTE=()=>P.filter(p=>p.lt||['rec','gfci','counter','ded','data','ext','mw','fridge','copier','ewc'].includes(p.k)).map(p=>[p.k,p.n]);
+const tName=t=>PFN[t]||(PB[t]?PB[t].n:t);
+const TS_E=[['feeder','Feeder to a panel'],['hr','Home run for a zone']];
+const TS_P=[['san','Sanitary'],['vent','Vent'],['cw','Domestic cold'],['hw','Domestic hot'],['gas','Gas'],['storm','Storm'],['cond','Condensate']];
+const TSN=Object.fromEntries([...TS_E,...TS_P]);
+const COL=['#d9480f','#1d4ed8','#1f6f43','#9333ea','#b42318','#0e7490','#a15c00','#be185d','#4d7c0f','#334155'];
+const colOf=t=>COL[[...new Set([...CTE().map(x=>x[0]),...PF.map(x=>'pl:'+x[0])])].indexOf(t)%COL.length]||COL[0];
+const cur=()=>S.dwg.sheets.find(x=>x.id===S.dwg.open);
+const shName=sh=>sh.no?showNo(sh.no):sh.name;
+
+/* what the text on a sheet tells us */
+const SPEC_RULES=[
+ ['mc',/MC\s+cable[^.]{0,90}(not\s+(?:be\s+)?permitted|shall\s+not|prohibited|not\s+allowed)|(not\s+permitted|prohibited|not\s+allowed)[^.]{0,60}MC\s+cable/i,'rfi','The specs limit MC cable. This takeoff should be conduit-only.','conduit'],
+ ['plenum',/return[- ]air\s+plenum|plenum\s+return/i,'look','Return-air plenum: plenum-rated cable above the ceiling, and no PVC or ENT there.'],
+ ['al',/alumin(?:um|ium)\s+(?:conductors?|wire|feeders?)[^.]{0,60}(?:not|shall\s+not|prohibited)/i,'info','The specs limit aluminum conductors. Feeders are priced in copper.'],
+ ['study',/(arc[- ]flash|short[- ]circuit|coordination)\s+(?:hazard\s+)?(?:study|studies|analysis)/i,'rfi','An arc-flash or coordination study is called for. Say whether you carry it; most scopes exclude it.'],
+ ['temp',/temporary\s+(?:power|lighting)/i,'look','Temporary power or lighting is mentioned. Say in the scope whether it is in or out.'],
+ ['others',/furnished\s+by\s+(?:others|owner)|owner[- ]furnished|\bOFCI\b|\bby\s+others\b/i,'look','Items are furnished by others. Confirm who sets, wires and terminates each one.'],
+ ['matrix',/matrix\s+of\s+responsibilit|responsibility\s+matrix/i,'rfi','A responsibility matrix is in the set. It usually governs over the drawings: read it before pricing.'],
+ ['nco',/no\s+change\s+orders?/i,'rfi','"No change orders" language: price the gaps now or RFI them before bid.'],
+ ['seis',/seismic/i,'look','Seismic bracing is mentioned. Add bracing and hangers if it applies here.'],
+ ['nec',/\b(20\d\d)\s+(?:edition\s+of\s+(?:the\s+)?)?(?:NEC|National\s+Electrical\s+Code|NFPA\s*70)\b|\b(?:NEC|NFPA\s*70)\s*(?:-|,)?\s*(20\d\d)\b/i,'info','The drawings cite the {x} NEC. Confirm it is the edition your inspector enforces.'],
+ ['ipc',/\b(20\d\d)\s+(?:edition\s+of\s+(?:the\s+)?)?(?:IPC|International\s+Plumbing\s+Code)\b|\bIPC\s*(?:-|,)?\s*(20\d\d)\b/i,'info','The drawings cite the {x} plumbing code. Confirm the adopted edition and local amendments.'],
+ ['grease',/grease\s+(?:interceptor|trap)/i,'look','A grease interceptor or trap is called for. Check who sets it and where it ties in.'],
+ ['acid',/neutraliz|acid\s+waste/i,'look','Acid waste or a neutralization tank is in the set. Confirm whose scope it is.'],
+ ['video',/(?:video|camera)\s+(?:inspection|inspect)/i,'look','The specs call for a camera inspection of the sanitary lines.'],
+ ['ar',/\bAIC\b|\bkAIC\b|interrupting\s+rating/i,'info','Interrupting ratings are noted. Match breaker AIC to the schedule, not the cheapest.']];
+function analyze(str,items,wIn,hIn,name,bin){
+ const W=wIn*72,H=hIn*72;let best=null,bs=-1;
+ const SN=/^(FP|FA|EM|EP|EL|ES|ED|PL|PD|PP|ID|LV|TN|[EPAMCLSKTG])[-.\s]?(\d{1,3}(?:\.\d{1,2})?[A-Z]?)$/;
+ (items||[]).forEach(it=>{const t=String(it.str||'').trim().toUpperCase();const m=t.match(SN);if(!m)return;
+  const x=(it.transform?.[4]||0)/W,y=(it.transform?.[5]||0)/H,fs=Math.hypot(it.transform?.[0]||0,it.transform?.[1]||0);
+  const sc=x+y*-1+1+fs/40;if(sc>bs){bs=sc;best=m[1]+m[2]}});
+ if(!best){const m=name.toUpperCase().match(/(?:^|[^A-Z])(FP|FA|EM|EP|PL|[EPAMCLSKT])[-_ ]?(\d{1,3}(?:\.\d{1,2})?)(?:[^0-9]|$)/);if(m)best=m[1]+m[2]}
+ const px=best?best.match(/^[A-Z]+/)[0]:'';
+ const spec=/spec|project\s*manual|div(?:ision)?\s*2[26]/i.test(name)||/SECTION\s+2[26]\s?\d{2}\s?\d{0,2}|PART\s+1\s*[-–]?\s*GENERAL/i.test(str);
+ let b=spec?'S':binOf(px)||bin;
+ const scales=[],seen=new Set();
+ for(const m of str.matchAll(/(\d+\/\d+|\d+\s\d+\/\d+|\d+)\s*["”″]\s*=\s*1\s*['’′]\s*-?\s*0?\s*["”″]?/g)){const f=m[1].trim().split(' ').reduce((s,p)=>s+(p.includes('/')?+p.split('/')[0]/+p.split('/')[1]:+p),0);
+  if(f>0&&f<=3){const k=(1/f).toFixed(3);if(!seen.has(k)){seen.add(k);scales.push({fpi:1/f,t:m[1].trim()+'" = 1\'-0"'})}}}
+ for(const m of str.matchAll(/1\s*["”″]\s*=\s*(\d{1,3})\s*['’′]/g)){const k=(+m[1]).toFixed(3);if(+m[1]>0&&!seen.has(k)){seen.add(k);scales.push({fpi:+m[1],t:'1" = '+m[1]+"'"})}}
+ const nts=/\bN\.?T\.?S\.?\b|NOT\s+TO\s+SCALE/i.test(str);
+ const refs=new Set();for(const m of str.toUpperCase().matchAll(/\b(FP|FA|EM|E|P|A|M|C|K)(?:-(\d{1,3}(?:\.\d{1,2})?)|(\d{3}(?:\.\d{1,2})?)|(\d\.\d{1,2}))\b/g))refs.add(m[1]+(m[2]||m[3]||m[4]));
+ const hits=[];SPEC_RULES.forEach(r=>{const m=str.match(r[1]);if(m)hits.push({r:r[0],x:(m[1]&&/^20\d\d$/.test(m[1])?m[1]:m[2]&&/^20\d\d$/.test(m[2])?m[2]:'')})});
+ const sh={id:nid('d'),fid:'',page:1,name,bin:b,moved:b!==bin?bin:'',no:best||'',px,disc:spec?'SPEC':b==='S'?px:'',wIn,hIn,
+  scales,nts,refs:[...refs].slice(0,80),hits,
+  f:{sched:/PANEL\s*(?:BOARD)?\s*SCHEDULE|\bCKT\.?\s+(?:NO\.?\s+)?DESC/i.test(str),riser:/RISER|ONE[- ]LINE|SINGLE[- ]LINE/i.test(str),iso:/ISOMETRIC|RISER\s+DIAGRAM|WASTE\s+(?:AND|&)\s+VENT\s+RISER/i.test(str),
+   fxs:/(?:LIGHT(?:ING)?\s+)?(?:FIXTURE|LUMINAIRE)\s+SCHEDULE/i.test(str),eqs:/EQUIPMENT\s+(?:CONNECTION\s+)?SCHEDULE/i.test(str)},
+  fpi:null,ss:'',st:'',red:items&&items.length?!isFull(wIn,hIn):false,smis:0,marks:[],traces:[],ai:null,aiOk:false};
+ if(scales.length===1&&!(items&&items.length&&!isFull(wIn,hIn))){sh.fpi=scales[0].fpi;sh.ss='title';sh.st=scales[0].t}
+ else if(scales.length){sh.st=scales.map(s=>s.t).join(', ')}
+ return sh}
+
+/* loading files */
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load the PDF reader.'));document.head.appendChild(s)});
+let PDFJS=null;
+async function pdfjs(){if(PDFJS)return PDFJS;const b='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+ await loadScript(b+'pdf.worker.min.js');await loadScript(b+'pdf.min.js');PDFJS=window.pdfjsLib;return PDFJS}
+const loadImg=url=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('That image would not open.'));i.src=url});
+async function addFiles(list,bin){
+ const files=[...list].filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)||/^image\//.test(f.type));
+ if(!files.length){toast('Drop PDF sheets or photos of sheets.',[],true);return}
+ snap();let added=[],moved=[],re=0;
+ for(const file of files){const fid=nid('f');
+  const old=S.dwg.sheets.filter(s=>s.name===file.name&&!FILES.has(s.fid));
+  try{
+   if(/^image\//.test(file.type)){const img=await loadImg(URL.createObjectURL(file));FILES.set(fid,{kind:'img',img});
+    if(old.length){old.forEach(s=>s.fid=fid);re+=old.length;continue}
+    const sh=analyze('',[],img.naturalWidth/100,img.naturalHeight/100,file.name,bin);sh.fid=fid;sh.img=1;S.dwg.sheets.push(sh);added.push(sh);if(sh.moved)moved.push(sh)}
+   else{V.busy=`Opening ${file.name}…`;renderDwg();const lib=await pdfjs();
+    const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;FILES.set(fid,{kind:'pdf',doc});
+    if(old.length){old.forEach(s=>s.fid=fid);re+=old.length;continue}
+    for(let i=1;i<=doc.numPages;i++){V.busy=`Reading ${file.name}: sheet ${i} of ${doc.numPages}`;setH('dBusy',esc(V.busy));
+     const pg=await doc.getPage(i),vp=pg.getViewport({scale:1});let items=[];try{items=(await pg.getTextContent()).items}catch(e){}
+     const str=items.map(t=>t.str).join(' ');const sh=analyze(str,items.length?items:[{str:''}],vp.width/72,vp.height/72,file.name+(doc.numPages>1?' p'+i:''),bin);
+     sh.fid=fid;sh.page=i;sh.fname=file.name;TEXT.set(sh.id,str.slice(0,12000));S.dwg.sheets.push(sh);added.push(sh);if(sh.moved)moved.push(sh)}}
+  }catch(e){V.busy='';toast(`${file.name}: ${e.message||'could not be read'}`,[],true)}}
+ V.busy='';
+ S.dwg.sheets.sort((a,b)=>'EPS'.indexOf(a.bin)-'EPS'.indexOf(b.bin)||String(a.no||'~').localeCompare(String(b.no||'~'),undefined,{numeric:true}));
+ if(!S.dwg.open&&added.length)S.dwg.open=(added.find(s=>s.bin===bin)||added[0]).id;
+ render();if(S.dwg.open)showSheet();
+ const by=k=>added.filter(s=>s.bin===k).length;
+ const msg=added.length?`Added ${plural(added.length,'sheet')}: ${[['E','electrical'],['P','plumbing'],['S','supporting']].filter(([k])=>by(k)).map(([k,l])=>by(k)+' '+l).join(', ')}.`:'';
+ const mv=moved.length?` Moved ${moved.slice(0,4).map(shName).join(', ')}${moved.length>4?' and '+(moved.length-4)+' more':''} to the bin its sheet number belongs in.`:'';
+ if(added.length||re)toast((msg||`Re-attached ${plural(re,'sheet')}.`)+mv,[['Undo',undo]])}
+
+/* viewer */
+async function sheetCanvas(sh,maxPx=3000){
+ const k=sh.id+'|'+maxPx;if(CAN.has(k))return CAN.get(k);const f=FILES.get(sh.fid);if(!f)return null;
+ const c=document.createElement('canvas');
+ if(f.kind==='img'){const r=Math.min(1,maxPx/Math.max(f.img.naturalWidth,f.img.naturalHeight));c.width=f.img.naturalWidth*r;c.height=f.img.naturalHeight*r;c.getContext('2d').drawImage(f.img,0,0,c.width,c.height)}
+ else{const pg=await f.doc.getPage(sh.page),vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(2.2,maxPx/Math.max(vp0.width,vp0.height))});
+  c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise}
+ CAN.set(k,c);if(CAN.size>5)CAN.delete(CAN.keys().next().value);return c}
+async function regionBlob(sh,r){const f=FILES.get(sh.fid);if(!f)return null;const MAX=2000,c=document.createElement('canvas'),x=c.getContext('2d');
+ if(f.kind==='img'){const k=f.img.naturalWidth/sh.wIn,sx=r.x*k,sy=r.y*k,sw=r.w*k,sh2=r.h*k,s=Math.min(1,MAX/Math.max(sw,sh2));c.width=sw*s;c.height=sh2*s;x.drawImage(f.img,sx,sy,sw,sh2,0,0,c.width,c.height)}
+ else{const pg=await f.doc.getPage(sh.page),s=Math.min(6,MAX/(Math.max(r.w,r.h)*72)),vp=pg.getViewport({scale:s});
+  c.width=Math.round(r.w*72*s);c.height=Math.round(r.h*72*s);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:x,viewport:vp,transform:[1,0,0,1,-r.x*72*s,-r.y*72*s]}).promise}
+ return new Promise(ok=>c.toBlob(ok,'image/jpeg',.85))}
+let SHOWN='';
+async function showSheet(){const sh=cur();if(!sh){SHOWN='';return}
+ const miss=!FILES.has(sh.fid);$('vMiss').hidden=!miss;$('vIn').hidden=miss;
+ if(miss){setH('vMiss',`<b>${esc(sh.fname||sh.name)}</b> isn't open in this browser.<br>Files stay on your device and aren't saved with the job. Drop the same file in any bin to re-attach it; your counts and traces are kept.`);SHOWN='';return}
+ if(SHOWN===sh.id)return;SHOWN=sh.id;const c=await sheetCanvas(sh);if(!c||cur()!==sh)return;
+ const old=$('vIn').querySelector('canvas');const cl=c;cl.className='pg';if(old!==cl){old&&old.remove();$('vIn').prepend(cl)}
+ $('vSvg').setAttribute('viewBox',`0 0 ${sh.wIn} ${sh.hIn}`);drawSvg()}
+function drawSvg(){const sh=cur();if(!sh)return;const R0=Math.max(sh.wIn,sh.hIn)/150,sw=R0/3;
+ let h=sh.traces.map(t=>`<polyline points="${t.pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${/^(feeder|hr)$/.test(t.sys)?'#1d4ed8':'#0e7490'}" stroke-width="${sw*2}" stroke-linejoin="round" opacity=".8"/>`).join('');
+ const cnt={};h+=sh.marks.map(m=>{cnt[m.t]=(cnt[m.t]||0)+1;return`<g><circle cx="${m.x}" cy="${m.y}" r="${R0}" fill="${colOf(m.t)}" fill-opacity=".35" stroke="${colOf(m.t)}" stroke-width="${sw}"/><text x="${m.x}" y="${m.y+R0*.35}" font-size="${R0}" text-anchor="middle" fill="${colOf(m.t)}" font-weight="700">${cnt[m.t]}</text></g>`}).join('');
+ if(V.cur.length)h+=`<polyline points="${V.cur.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#d9480f" stroke-width="${sw*2}" stroke-dasharray="${sw*4} ${sw*2}"/>`+V.cur.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${sw*2.5}" fill="#d9480f"/>`).join('');
+ if(V.cal.length)h+=`<polyline points="${V.cal.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#9333ea" stroke-width="${sw*2}"/>`+V.cal.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${sw*3}" fill="#9333ea"/>`).join('');
+ $('vSvg').innerHTML=h}
+const plen=pts=>pts.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]),0);
+const fmtFt=ft=>{const f=Math.floor(ft),i=Math.round((ft-f)*12);return i===12?(f+1)+"'-0\"":f+"'-"+i+'"'};
+
+/* Claude reads a sheet */
+const AI_PROMPT=(sh,txt,zoomed)=>`You are reading ${zoomed?'part of ':''}one sheet of a construction drawing set for an electrical and plumbing contractor's takeoff.
+Sheet: ${shName(sh)} (${BINS[sh.bin]} bin, file ${sh.name}). Printed scale found: ${sh.st||'none'}.
+Text pulled from the PDF (may be partial or out of order):
+"""${(txt||'').slice(0,6000)}"""
+
+Work the way an experienced estimator does:
+- Count only what you can see as symbols or tags. If you cannot read it, give 0 and say why in warnings. Never guess a number to fill a field.
+- Panel schedules: read row by row (circuit, description, trip amps, poles, load VA if shown). Note blank AIC ratings, panels with no load data, and panels that are spares only.
+- Fixture/luminaire schedules and plan tags: count each type by room or area. An unscheduled tag goes in warnings with the nearest scheduled type it resembles.
+- Equipment schedules: tag, volts, phase, MCA, MOCP. Warn where the electrical connection drawn (poles, wire) disagrees with the equipment's voltage or phase.
+- Plumbing: count fixtures by tag, say whether risers or isometrics are on this sheet, and note tie-in points at the building line and items on M or K sheets needing drains or gas.
+- Flag scope traps: "by others", "matrix governs", "no change orders", "field verify", another city's or county's standards, code editions cited, sheets referenced that may not be in the set.
+Return only JSON, no prose:
+{"sheet":"","title":"","scale":"","panels":[{"name":"","volts":0,"phase":0,"amps":0,"main":"MB|MLO","spaces":0,"fed_from":"","status":"new|existing|unknown","aic":"","circuits":[{"ckt":"","desc":"","amps":0,"poles":0,"va":0}]}],
+"fixtures":[{"tag":"","desc":"","count":0,"room":"","conf":"high|med|low"}],
+"equipment":[{"tag":"","desc":"","volts":0,"phase":0,"mca":0,"mocp":0}],
+"plumbing":[{"tag":"","desc":"","count":0,"room":""}],
+"by_others":[""],"notes":[""],"warnings":[{"level":"rfi|check","text":""}]}`;
+const str=(v,n=160)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
+const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>0?Math.min(n,100000):0};
+const arr=(v,n=300)=>Array.isArray(v)?v.slice(0,n):[];
+function normAI(o){o=o&&typeof o==='object'?o:{};
+ return{sheet:str(o.sheet,20),title:str(o.title,120),scale:str(o.scale,40),
+  panels:arr(o.panels,30).map(p=>({name:str(p?.name,24)||'Panel',volts:num(p?.volts),phase:num(p?.phase),amps:num(p?.amps),main:/mlo/i.test(p?.main)?'MLO':'MB',spaces:num(p?.spaces),fed_from:str(p?.fed_from,24),status:/exist/i.test(p?.status)?'existing':/new/i.test(p?.status)?'new':'unknown',aic:str(p?.aic,20),
+   circuits:arr(p?.circuits,120).map(c=>({ckt:str(c?.ckt,10),desc:str(c?.desc,80),amps:num(c?.amps),poles:Math.min(3,num(c?.poles))||0,va:num(c?.va)}))})),
+  fixtures:arr(o.fixtures).map(f=>({tag:str(f?.tag,12),desc:str(f?.desc,80),count:Math.round(num(f?.count)),room:str(f?.room,40),conf:/high|med|low/.test(f?.conf)?f.conf:'med'})).filter(f=>f.count>0),
+  equipment:arr(o.equipment,80).map(e=>({tag:str(e?.tag,16),desc:str(e?.desc,60),volts:num(e?.volts),phase:num(e?.phase),mca:num(e?.mca),mocp:num(e?.mocp)})),
+  plumbing:arr(o.plumbing).map(f=>({tag:str(f?.tag,12),desc:str(f?.desc,60),count:Math.round(num(f?.count)),room:str(f?.room,40)})).filter(f=>f.count>0),
+  by_others:arr(o.by_others,30).map(x=>str(x,140)).filter(Boolean),notes:arr(o.notes,30).map(x=>str(x,200)).filter(Boolean),
+  warnings:arr(o.warnings,40).map(w=>({level:/rfi/i.test(w?.level)?'rfi':'check',text:str(typeof w==='string'?w:w?.text,240)})).filter(w=>w.text)}}
+function mergeAI(a,b){if(!a)return b;const by=(x,y,k)=>{const m=new Map(x.map(i=>[k(i),i]));y.forEach(i=>m.set(k(i),i));return[...m.values()]};
+ return{...a,sheet:b.sheet||a.sheet,title:b.title||a.title,scale:b.scale||a.scale,panels:by(a.panels,b.panels,p=>p.name.toUpperCase()),fixtures:by(a.fixtures,b.fixtures,f=>(f.tag||f.desc)+'|'+f.room),
+  equipment:by(a.equipment,b.equipment,e=>e.tag||e.desc),plumbing:by(a.plumbing,b.plumbing,f=>(f.tag||f.desc)+'|'+f.room),by_others:[...new Set([...a.by_others,...b.by_others])],notes:[...new Set([...a.notes,...b.notes])],warnings:by(a.warnings,b.warnings,w=>w.text)}}
+function viewRect(sh){if(V.zoom<=1.01)return{x:0,y:0,w:sh.wIn,h:sh.hIn};const w=$('vWrap'),r=$('vIn').getBoundingClientRect(),k=sh.wIn/r.width;
+ return{x:w.scrollLeft*k,y:w.scrollTop*k,w:Math.min(sh.wIn,w.clientWidth*k),h:Math.min(sh.hIn,w.clientHeight*k)}}
+async function readSheet(){const sh=cur();if(!sh||!AI||V.busy)return;if(!FILES.has(sh.fid)){toast('Re-attach the file first.',[],true);return}
+ const r=viewRect(sh),zoomed=r.w<sh.wIn*.98;V.busy=`Claude is reading ${zoomed?'the zoomed area of ':''}${shName(sh)}…`;renderDwg();
+ try{const blob=await regionBlob(sh,r);const out=await AI.json(AI_PROMPT(sh,TEXT.get(sh.id),zoomed),{images:[blob],modelTier:'complex'});
+  const s2=S.dwg.sheets.find(x=>x.id===sh.id);if(!s2)return;snap();s2.ai=mergeAI(s2.ai,normAI(out));s2.aiOk=false;s2.aiAt=new Date().toLocaleString();
+  if(!s2.no&&s2.ai.sheet){s2.no=normNo(s2.ai.sheet);s2.px=(s2.no.match(/^[A-Z]+/)||[''])[0]}
+  const a=s2.ai,n=a.panels.length+a.fixtures.length+a.equipment.length+a.plumbing.length;
+  toast(n?`Claude read ${shName(s2)}: ${[a.panels.length&&plural(a.panels.length,'panel'),a.fixtures.length&&plural(a.fixtures.length,'fixture line'),a.equipment.length&&plural(a.equipment.length,'equipment line'),a.plumbing.length&&plural(a.plumbing.length,'plumbing line')].filter(Boolean).join(', ')}. Check them, then add them to the takeoff.`:`Claude found no schedules or counts it could read on ${shName(s2)}. Zoom into a schedule and try again.`,[['Undo',undo]])}
+ catch(e){const c=e&&e.code;if(c==='not_granted'){AI=null;toast('Claude reading is off for this page. You can still count and trace by hand.',[],true)}
+  else if(c==='rate_limited')toast('Claude is busy right now. Try again in a minute.',[],true);
+  else toast('Claude could not read that one'+(e&&e.message?': '+e.message:'')+'. Try zooming into one schedule.',[],true)}
+ finally{V.busy='';render()}}
+
+/* into the takeoff */
+const phOf=(v,ph)=>v>=440?'480Y/277':(ph===1||v===240||v===120)?'120/240 1Ø':'208Y/120';
+function upsertBranch(key,k,o,src){let b=S.br.find(x=>x.sk===key);
+ if(b){const pr=PB[k],one=pr.dev===1||pr.lv;if(o.count){b.tot=o.count;b.n=one?o.count:Math.max(1,Math.ceil(o.count/devOf(k)))}if(o.n){b.n=o.n;if(!o.count)b.tot=one?o.n:o.n*devOf(k)}if(o.a)b.a=o.a;if(o.p)b.p=o.p;return[b,0]}
+ b=addBranch(k,o);b.sk=key;b.src=src;return[b,1]}
+const ABBR=[[/\b(RECEPTS?|RCPTS?|RECEP|RECS?)\b/g,'receptacles'],[/\b(LTG|LTS|LIGHTS)\b/g,'lighting'],[/\bRM\b/g,'room'],[/\bGFI\b/g,'gfci'],[/\bMW\b/g,'microwave'],[/\b(REFRIG|REF)\b/g,'refrigerator'],[/\bEWH\b/g,'water heater'],[/\bEF\b/g,'exhaust fan'],[/\bEWC\b/g,'drinking fountain'],[/\bCU\b/g,'condensing unit'],[/\bFACP\b/g,'fire alarm panel'],[/\bELEV\b/g,'elevator'],[/\bEXT\b/g,'exterior']];
+const abbr=d=>ABBR.reduce((s,[re,w])=>s.replace(re,w),String(d||'').toUpperCase()).toLowerCase();
+const plName=(d,t)=>{const x=(d+' '+t).toLowerCase();return/water closet|toilet|\bwc\b/.test(x)?'Water closet':/urinal/.test(x)?'Urinal':/lav/.test(x)?'Lavatory':/mop|service sink/.test(x)?'Mop sink':/floor sink/.test(x)?'Floor sink':/sink/.test(x)?'Sink':/shower/.test(x)?'Shower':/drinking|ewc|bottle/.test(x)?'Drinking fountain':/floor drain|\bfd\b/.test(x)?'Floor drain':/hose|\bhb\b/.test(x)?'Hose bibb':/water heater|\bwh\b/.test(x)?'Water heater':/roof drain/.test(x)?'Roof drain':/grease/.test(x)?'Grease interceptor':/clean.?out/.test(x)?'Cleanout':d||t};
+function importSched(sh){const a=sh.ai;if(!a||!a.panels.length)return;snap();let np=0,nb=0,lt=0;S.dwg.conf=S.dwg.conf||[];
+ a.panels.forEach(ap=>{let p=S.panels.find(x=>x.name.toUpperCase()===ap.name.toUpperCase());
+  if(!p){const from=ap.fed_from&&S.panels.find(x=>x.name.toUpperCase()===ap.fed_from.toUpperCase());
+   const first=S.panels.length===1&&!S.br.some(b=>b.pn===S.panels[0].id)&&S.panels[0].name==='MDP'&&!a.panels.some(x=>x.name.toUpperCase()==='MDP');
+   p={id:nid('p'),name:ap.name,st:ap.status==='existing'?'exist':'new',make:'',spare:0,exkva:null,a:ap.amps||225,mt:ap.main,sp:ap.spaces||42,v:phOf(ap.volts,ap.phase),from:from?from.id:(S.panels[0]?.id||''),len:60,keep:false,rl:[]};
+   if(first){p.id=S.panels[0].id;p.from='';S.panels[0]=p}else S.panels.push(p);np++}
+  else{if(ap.amps)p.a=ap.amps;if(ap.spaces)p.sp=ap.spaces;if(ap.volts)p.v=phOf(ap.volts,ap.phase)}
+  p.src=shName(sh);
+  const g=new Map();let spare=0,va=0;
+  ap.circuits.forEach(c=>{if(/^\s*(spare|space|spc)\b/i.test(c.desc)||!c.desc){spare++;return}va+=c.va;
+   const r=parse(`${abbr(c.desc)}${c.amps?' '+c.amps+'a':''}${c.poles?' '+c.poles+'p':''}`);let k=r.err?'eq':r.k;
+   if(PB[k].lt){lt++;g.set('lt',(g.get('lt')||0)+1);return}
+   const tagd=/\b[A-Z]{1,4}-?\d{1,3}\b/.test(c.desc.toUpperCase())&&(PB[k].eq||PB[k].conn||['rtu','wh','ef','walkin','hood','dish','boost'].includes(k));
+   const name=k==='eq'?(r.name&&r.name!=='Equipment'?r.name:cap(c.desc.toLowerCase())):tagd?c.desc.toUpperCase():'';
+   const key=[k,c.amps||PB[k].a,c.poles||PB[k].p||1,r.z||'',name].join('|');const e=g.get(key)||{k,a:c.amps||PB[k].a,p:c.poles||PB[k].p||1,z:r.z||'',name,n:0};e.n++;g.set(key,e)});
+  S.dwg.ltc=S.dwg.ltc||{};S.dwg.ltc[p.name]=g.get('lt')||0;g.delete('lt');
+  if(p.st==='exist')p.spare=spare;if(va&&p.st!=='new')p.exkva=Math.round(va/100)/10;
+  if(!ap.circuits.some(c=>c.va))S.dwg.conf.push(`${p.name}: the schedule has no load data. Run a load calculation before ordering gear.`);
+  if(!ap.aic)S.dwg.conf.push(`${p.name}: no AIC rating on the schedule. RFI it before you price breakers.`);
+  [...g.entries()].forEach(([key,e])=>{const[b,isNew]=upsertBranch(sh.id+'|s|'+p.name+'|'+key,e.k,{n:e.n,a:e.a,p:e.p,z:e.z,name:e.name},shName(sh));b.pn=p.id;nb+=isNew})});
+ S.dwg.conf=[...new Set(S.dwg.conf)];sh.imp={...(sh.imp||{}),s:1};render();
+ toast(`From ${shName(sh)}: ${plural(np,'new panel')}, ${plural(nb,'branch')} added or updated${lt?`. ${plural(lt,'lighting circuit')} noted; fixtures come from the lighting plan count`:''}.`,[['Undo',undo]])}
+const ltPanel=()=>{const e=Object.entries(S.dwg.ltc||{}).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]?S.panels.find(p=>p.name===e[0])?.id:''};
+function importFix(sh){const a=sh.ai;if(!a||!a.fixtures.length)return;snap();let nb=0,skip=[];
+ a.fixtures.forEach(f=>{const r=parse(f.desc||f.tag);let k=/exit/i.test(f.desc)?'exit':r.err?'':r.k;if(!k||!PB[k].lt)k=/high.?bay/i.test(f.desc)?'hb':/down|can|recess/i.test(f.desc)?'dl':/strip|wrap/i.test(f.desc)?'strip':/pendant/i.test(f.desc)?'pend':/wall.?pack/i.test(f.desc)?'wp':/troffer|2x4|2x2|flat panel|lay.?in/i.test(f.desc)?'trof':'';
+  if(!k){skip.push(f.tag||f.desc);return}
+  const z=f.room||r.z||'',mine=S.br.find(b=>b.sk===sh.id+'|c|'+k+'|'+z);
+  if(mine){S.dwg.conf=S.dwg.conf||[];if(mine.tot!==f.count)S.dwg.conf.push(`${shName(sh)}: you counted ${mine.tot} ${PB[k].n.toLowerCase()} in ${z||'no zone'}; Claude read ${f.count}. Your count is kept.`);return}
+  const[b,isNew]=upsertBranch(sh.id+'|f|'+(f.tag||f.desc)+'|'+f.room,k,{count:f.count,z:f.room||r.z||'',fv:/2x2/i.test(f.desc)?'2x2':''},shName(sh)+(f.tag?' · '+f.tag:''));if(isNew&&ltPanel())b.pn=ltPanel();nb+=isNew});
+ S.dwg.conf=[...new Set(S.dwg.conf||[])];sh.imp={...(sh.imp||{}),f:1};render();toast(`From ${shName(sh)}: ${plural(nb,'lighting branch')} added or updated.${skip.length?' Not sure what '+skip.slice(0,3).join(', ')+' are; add them by hand.':''}`,[['Undo',undo]])}
+function importEq(sh){const a=sh.ai;if(!a||!a.equipment.length)return;snap();let nb=0;S.dwg.conf=S.dwg.conf||[];
+ const std=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125,150,175,200,225,250];
+ a.equipment.forEach(e=>{const ph=e.phase===3?3:e.phase===1?1:0,p=ph===3?3:e.volts>=200?2:1,amp=e.mocp||std.find(x=>x>=e.mca*1.25)||30;
+  const nm=[e.tag,e.desc].filter(Boolean).join(' '),dup=S.br.find(b=>b.name&&e.tag&&b.name.toUpperCase().includes(e.tag.toUpperCase())&&!String(b.sk||'').includes('|e|'));
+  if(dup){if(ph===3&&dup.p===2)S.dwg.conf.push(`${e.tag}: the equipment schedule says ${e.volts||''} V 3-phase, but the panel schedule has a 2-pole breaker. RFI the connection.`);if(e.mocp&&dup.a&&e.mocp!==dup.a)S.dwg.conf.push(`${e.tag}: equipment MOCP is ${e.mocp} A, the panel breaker is ${dup.a} A. RFI which governs.`);return}
+  const k=/rtu|rooftop|ahu|air handl/i.test(nm)?'rtu':/water heater|\bewh\b|\bwh\b/i.test(nm)?'wh':/exhaust fan|\bef\b/i.test(nm)?'ef':'eq';
+  const[b,isNew]=upsertBranch(sh.id+'|e|'+(e.tag||e.desc),PB[k]?k:'eq',{n:1,a:amp,p,name:nm,v:e.volts||undefined},shName(sh)+(e.tag?' · '+e.tag:''));b.name=nm;nb+=isNew});
+ S.dwg.conf=[...new Set(S.dwg.conf)];sh.imp={...(sh.imp||{}),e:1};render();toast(nb?`From ${shName(sh)}: ${plural(nb,'equipment branch')} added.`:`Every equipment tag on ${shName(sh)} is already on a panel schedule. Checked them against each other; conflicts are in the drawing check.`,[['Undo',undo]])}
+function countsToTakeoff(sh){const g={};sh.marks.filter(m=>!m.t.startsWith('pl:')).forEach(m=>{const k=m.t+'|'+(m.z||'');g[k]=(g[k]||0)+1});
+ const ks=Object.keys(g);if(!ks.length){toast('Count some electrical symbols first.',[],true);return}snap();let nb=0;
+ let rm=0;ks.forEach(key=>{const[k,z]=key.split('|');const ai=S.br.filter(b=>String(b.sk||'').startsWith(sh.id+'|f|')&&b.k===k&&(b.z||'')===z);
+  if(ai.length){rm+=ai.length;S.br=S.br.filter(b=>!ai.includes(b))}
+  const[b,isNew]=upsertBranch(sh.id+'|c|'+key,k,{count:g[key],z},shName(sh)+' count');if(isNew&&PB[k].lt&&ltPanel())b.pn=ltPanel();nb+=isNew});
+ sh.imp={...(sh.imp||{}),c:1};render();toast(`Counts from ${shName(sh)} are in the takeoff: ${plural(nb,'new branch')}, the rest updated.${rm?` Your count replaced Claude's for ${plural(rm,'line')}.`:''}`,[['Undo',undo]])}
+function finishTrace(){const sh=cur();if(!sh||V.cur.length<2)return;const ft=plen(V.cur)*sh.fpi;snap();
+ const t={id:nid('t'),sys:V.ts,pn:V.tp,z:V.tz,pts:V.cur.map(p=>p.map(v=>+v.toFixed(3))),ft:Math.round(ft)};sh.traces.push(t);V.cur=[];let msg=`${TSN[t.sys]}: ${fmtFt(ft)} scaled.`;
+ if(t.sys==='feeder'){const p=S.panels.find(x=>x.id===t.pn);if(p){p.len=Math.ceil(ft)+10;msg=`${p.name} feeder set to ${p.len} ft (${Math.round(ft)} ft scaled plus 10 ft for drops).`}}
+ else if(t.sys==='hr'){const bs=S.br.filter(b=>(b.z||'')===t.z&&!PB[b.k].lv);bs.forEach(b=>b.hr=Math.ceil(ft)+10);msg=bs.length?`${plural(bs.length,'branch')} in ${t.z||'that zone'} now use a ${Math.ceil(ft)+10} ft home run.`:`Home run is ${Math.round(ft)} ft. No branches are in "${t.z}" yet; it applies when you add them.`}
+ render();toast(msg,[['Undo',undo]])}
+
+/* the drawing check */
+function dwgChecks(){const sh=S.dwg?.sheets||[],o=[];if(!sh.length)return o;const add=(lv,t,s)=>o.push({lv,t,s:s||[]});
+ const E=sh.filter(s=>s.bin==='E'),Pp=sh.filter(s=>s.bin==='P'),Sp=sh.filter(s=>s.bin==='S'),disc=new Set(Sp.map(s=>s.disc||s.px));
+ if(!E.length&&S.trade!=='P')add('look','No electrical sheets are in the set yet.');
+ if(!disc.has('SPEC'))add('look','No specifications uploaded. Requirements that are only in the specs are not in this takeoff. Upload Division 26 (and 22 for plumbing), or the scope will say they weren\'t provided.');
+ if(!disc.has('A'))add('look','No architectural sheets. Ceiling types, room names and demo can\'t be checked against the plans.');
+ if(Pp.length&&!disc.has('C'))add('rfi','No civil sheets. Plumbing normally stops 5 ft outside the building, and every sanitary, storm and water exit needs a civil tie-in point. RFI the site utility plan.');
+ if((E.length||Pp.length)&&!disc.has('M'))add('look','No mechanical sheets. Rooftop and air-handler power, disconnects, condensate drains and gas loads can\'t be cross-checked.');
+ if(S.scope.bldg==='rest'&&!disc.has('K'))add('rfi','Restaurant job with no kitchen (K) sheets. Equipment connections, hood interlocks and grease waste are unconfirmed.');
+ if(E.length&&!E.some(s=>s.f.sched||s.ai?.panels.length))add('look','No panel schedule found in the electrical sheets. Circuits will be TrueBuild\'s estimate until you add one.');
+ if(E.length&&!E.some(s=>s.f.riser))add('info','No one-line or riser found. Feeder sizes and lengths are TrueBuild\'s estimate.');
+ if(Pp.length&&!Pp.some(s=>s.f.iso))add('look','No plumbing risers or isometrics. Pipe lengths below carry a 40% allowance for vents, risers and drops.');
+ [...E,...Pp].forEach(s=>{const n=shName(s);
+  if(!s.fpi&&!s.nts&&!s.st)add('look',`${n}: no scale found. Set it on a door or a dimension before measuring.`,[n]);
+  if(s.red&&s.st&&s.ss!=='door'&&s.ss!=='dim')add('look',`${n} is a ${s.wIn.toFixed(0)} × ${s.hIn.toFixed(0)} in print, not full size, so the printed ${s.st} won't hold. Measure a 3'-0" door to set the scale.`,[n]);
+  else if(s.ss==='title'&&s.traces.length)add('look',`${n}: lengths use the printed scale, not checked on a door or dimension yet.`,[n]);
+  if(s.scales.length>1&&s.ss!=='door'&&s.ss!=='dim')add('info',`${n} has more than one scale (${s.st}). Set the scale on the view you measure.`,[n]);
+  if(s.smis)add('look',`${n}: the measured scale is ${s.smis}% off the printed one. It may be a reduced print; measured scale is used.`,[n])});
+ const have=new Set(sh.map(s=>normNo(s.no)).filter(Boolean)),miss=new Set();sh.forEach(s=>s.refs.forEach(r=>{if(!have.has(r)&&r!==normNo(s.no))miss.add(r)}));
+ if(miss.size){const m=[...miss].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));add('rfi',`Sheets referenced but not in the set: ${m.slice(0,12).map(showNo).join(', ')}${m.length>12?' and '+(m.length-12)+' more':''}. Ask for them, or confirm they aren't issued.`)}
+ SPEC_RULES.forEach(r=>{const w=sh.filter(s=>s.hits.some(h=>h.r===r[0]));if(!w.length)return;const x=w.map(s=>s.hits.find(h=>h.r===r[0]).x).find(Boolean)||'';
+  if(r[0]==='mc'&&S.scope.spec==='conduit')return;add(r[2],r[3].replace('{x}',x),w.map(shName).slice(0,6))});
+ sh.filter(s=>s.ai&&s.imp&&!s.aiOk).forEach(s=>add('look',`${shName(s)}: Claude's counts are in the takeoff but nobody has checked them. Spot-check a few rooms with the Count tool, then tick "checked".`,[shName(s)]));
+ sh.filter(s=>s.ai&&!s.imp&&(s.ai.panels.length||s.ai.fixtures.length||s.ai.equipment.length)).forEach(s=>add('info',`${shName(s)}: Claude's reading hasn't been added to the takeoff.`,[shName(s)]));
+ Object.entries(S.dwg.ltc||{}).forEach(([pn,n])=>{if(!n)return;const p=S.panels.find(x=>x.name===pn);const m=S.br.filter(b=>PB[b.k]?.lt&&b.pn===p?.id).reduce((s,b)=>s+(b.n|0),0);
+  if(!m)add('look',`${pn}'s schedule shows ${plural(n,'lighting circuit')}, but no fixtures on it are counted yet.`);else if(m!==n)add('rfi',`${pn}: the schedule shows ${plural(n,'lighting circuit')}; the fixture count works out to ${m}. One of them is off.`)});
+ (S.dwg.conf||[]).forEach(t=>add('rfi',t));
+ sh.forEach(s=>(s.ai?.warnings||[]).forEach(w=>add(w.level==='rfi'?'rfi':'look',`${shName(s)}: ${w.text}`,[shName(s)])));
+ if(sh.some(s=>s.traces.length))add('info','Lengths are scaled from the drawings and run ±15–25%. Field-verify at layout.');
+ const seen=new Set();return o.filter(x=>!seen.has(x.t)&&seen.add(x.t))}
+
+/* plumbing totals */
+function plumbTotals(){const sh=S.dwg?.sheets||[],fx={},pipe={},noIso=sh.some(s=>s.bin==='P')&&!sh.some(s=>s.bin==='P'&&s.f.iso);
+ sh.forEach(s=>{s.marks.filter(m=>m.t.startsWith('pl:')).forEach(m=>{const k=PFN[m.t];fx[k]=fx[k]||{you:0,ai:0,src:new Set()};fx[k].you++;fx[k].src.add(shName(s))});
+  (s.ai?.plumbing||[]).forEach(f=>{const k=plName(f.desc,f.tag);fx[k]=fx[k]||{you:0,ai:0,src:new Set()};fx[k].ai+=f.count;fx[k].src.add(shName(s))});
+  s.traces.filter(t=>!/^(feeder|hr)$/.test(t.sys)).forEach(t=>{pipe[t.sys]=(pipe[t.sys]||0)+t.ft})});
+ return{fx,pipe,noIso,allow:noIso?1.4:1.1}}
+function plumbHTML(){const{fx,pipe,noIso,allow}=plumbTotals(),fk=Object.keys(fx),pk=Object.keys(pipe);if(!fk.length&&!pk.length)return'';
+ return`<h2>Plumbing from the drawings</h2><p class="mut sm">Counts you tapped are firm. Claude's counts stay amber until you check them.</p>
+ ${fk.length?`<table class="mini"><tr><th>Fixture</th><th class="n">You counted</th><th class="n">Claude read</th><th>Sheets</th></tr>${fk.map(k=>`<tr><td>${esc(k)}</td><td class="n">${fx[k].you||''}</td><td class="n" style="color:var(--gen)">${fx[k].ai||''}</td><td class="sm mut">${esc([...fx[k].src].join(', '))}</td></tr>`).join('')}</table>`:''}
+ ${pk.length?`<table class="mini" style="margin-top:10px"><tr><th>Pipe</th><th class="n">Scaled</th><th class="n">With allowance</th></tr>${pk.map(k=>`<tr><td>${esc(TSN[k])}</td><td class="n">${pipe[k]} ft</td><td class="n" style="color:var(--gen)">${Math.ceil(pipe[k]*allow)} ft</td></tr>`).join('')}</table>
+ <p class="hint">${noIso?'No risers or isometrics in the set, so 40% is added for vents, risers and drops. Treat it as an allowance, not a measured quantity.':'10% added for offsets and drops.'}</p>`:''}`}
+
+/* scope of work, in the shape of the scopes that have worked */
+const EXC_E=['Utility company fees, transformer and service-lateral work by the utility','Temperature controls and BMS wiring beyond conduit and boxes','Cutting, patching, painting and ceiling work','Roofing, curbs and flashing','Hazardous materials handling','Arc-flash and coordination studies, unless listed above','Temporary power and lighting, unless listed above','Premium and after-hours time','Bonds','Data and low-voltage cabling and devices (rough-in only)'];
+const EXC_P=['Site utilities more than 5 ft outside the building','Meters, taps and impact fees','Fire protection','Electrical power to heaters, pumps and primers','Rock, dewatering and shoring','Pavement restoration'];
+const CLAR=['Priced as drawn, with no upgrades.','Existing circuits and piping reused are assumed serviceable and will be field-verified at the start of work.','Conduit and wire are sized to the NEC as shown in the takeoff; no upsizing beyond that.','Allowances are reconciled to actual cost; any unused balance is returned.','Work added as the documents develop is priced from the open items list below, not absorbed.'];
+function scopeText(){const j=S.job,sh=S.dwg?.sheets||[],ck=dwgChecks(),o=[],L=s=>o.push(s),B=a=>a.forEach(x=>L('  - '+x));
+ L(`SCOPE OF WORK · ELECTRICAL${sh.some(s=>s.bin==='P')?' AND PLUMBING':''}`);L(j.name||'Untitled job');if(j.addr)L(j.addr);L('');
+ L('BASIS OF THIS PRICE');
+ if(sh.length){[['E','Electrical'],['P','Plumbing'],['S','Supporting']].forEach(([k,l])=>{const x=sh.filter(s=>s.bin===k);if(x.length)L(`  - ${l} sheets: ${x.map(shName).join(', ')}`)});
+  L('  - Quantities are counted from symbols and tags on the sheets noted. Lengths are scaled and will be field-verified at layout.')}
+ else L('  - No drawings were provided. Scope is from the site walk and the scope interview.');
+ if(!sh.some(s=>s.disc==='SPEC'))L('  - Specifications were not provided. Requirements found only in the specs are not included.');
+ L('');L('SCOPE BY SYSTEM');
+ L('  Distribution');S.panels.forEach(p=>L(`  - ${p.name}: ${p.st==='exist'?'existing, breakers only':p.st==='replace'?'replace in place':'new'}, ${p.a} A ${p.mt}, ${PH[p.v].d}${p.from?', fed from '+(S.panels.find(x=>x.id===p.from)?.name||''):''}${p.src?' ('+p.src+')':''}`));
+ SYS.forEach(sy=>{const bs=S.br.filter(b=>PB[b.k]?.s===sy);if(!bs.length)return;L('  '+sy);
+  bs.forEach(b=>{const pr=PB[b.k],one=pr.dev===1||pr.lv;L(`  - ${one?b.n:b.tot} × ${b.name||pr.n}${b.z?' in '+b.z:''}${pr.lv?'':', '+plural(b.n,'circuit')}${b.c==='swap'?', swap only':b.c==='ext'?', extend existing':''} (${b.src||'interview'})`)})});
+ if(S.scope.demo==='yes'){const d=S.demo;L('  Demolition and make-safe');L(`  - Remove ${d.fx} fixtures, ${d.dev} devices; blank off ${d.bl} boxes; lamp and ballast disposal`)}
+ const{fx,pipe,allow}=plumbTotals();if(Object.keys(fx).length||Object.keys(pipe).length){L('  Plumbing');Object.entries(fx).forEach(([k,v])=>L(`  - ${v.you||v.ai} × ${k}${v.you?'':' (Claude read, not yet checked)'} (${[...v.src].join(', ')})`));
+  Object.entries(pipe).forEach(([k,v])=>L(`  - ${TSN[k]}: about ${Math.ceil(v*allow)} ft including allowance`))}
+ const bo=[...new Set(sh.flatMap(s=>s.ai?.by_others||[]))];if(bo.length){L('');L('FURNISHED BY OTHERS, CONNECTED BY US');B(bo)}
+ L('');L('CLARIFICATIONS');B(CLAR);
+ L('');L('EXCLUSIONS');B(EXC_E);if(sh.some(s=>s.bin==='P'))B(EXC_P);
+ const oi=ck.filter(c=>c.lv!=='info');L('');L('OPEN ITEMS TO CONFIRM BEFORE PRICING IS FINAL');if(oi.length)oi.forEach((c,i)=>L(`  ${i+1}. ${c.lv==='rfi'?'RFI: ':''}${c.t}`));else L('  - None found in the documents provided.');
+ L('');L('PRICING');L('  - Base price as drawn. Scope gaps and code items listed above are priced separately, so nothing is priced by silence.');L('  - Valid for 30 days.');
+ return o.join('\n')}
+async function polishScope(){if(!AIT||V.busy)return;V.busy='Claude is writing up the scope…';renderDwg();
+ try{const r=await AIT(`Rewrite this contractor scope of work so it is ready to send to a general contractor. Keep every quantity, sheet reference, clarification, exclusion and open item exactly as given; do not add quantities, prices or items that are not in it, and do not include any person's name. Keep the section order: basis, scope by system (each heading citing its sheets), furnished by others, clarifications, exclusions, open items to confirm, pricing. Plain text, short lines, no markdown symbols.\n\n${scopeText()}`,{modelTier:'default'});
+  snap();S.dwg.scopeAI=String(r.text||'').slice(0,20000);toast('Claude wrote it up. Read it before you send it.',[['Undo',undo]])}
+ catch(e){if(e&&e.code==='not_granted')AIT=null;toast(e&&e.code==='rate_limited'?'Claude is busy right now. Try again in a minute.':'Claude could not write it up just now.',[],true)}
+ finally{V.busy='';render()}}
+
+/* downloads */
+async function saveFile(filename,data,type){
+ if(DL){try{await DL.save({filename,data:new Blob([data],{type})});toast(`Saved ${filename}.`);return}catch(e){toast('The download was cancelled.',[],true);return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=filename;document.body.appendChild(a);a.click();a.remove();toast(`Saved ${filename}.`)}catch(e){toast('Downloads are blocked here. Use Copy instead.',[],true)}}
+const slug=s=>(s||'job').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'job';
+
+/* render */
+function renderDwg(){if(!S.dwg)return;const d=S.dwg,sh=d.sheets;
+ ['E','P','S'].forEach(k=>{const n=sh.filter(s=>s.bin===k).length;setH('bc'+k,n?plural(n,'sheet'):'Drop files or tap to choose')});
+ setH('dBusy',V.busy?esc(V.busy):'');
+ const ck=dwgChecks(),grp=[['rfi','Open items and RFIs','bad'],['look','Check before you count','look'],['info','Good to know','info']];
+ setH('dChk',ck.length?`<div class="card"><h2>Drawing check</h2><p class="mut sm" style="margin:2px 0 6px">What an experienced estimator would flag in this set. RFIs carry into the scope's open items.</p>${grp.map(([lv,t,c])=>{const x=ck.filter(i=>i.lv===lv);return x.length?`<div class="blk ${c}"><b>${t} (${x.length})</b><ul>${x.map(i=>`<li>${esc(i.t)}</li>`).join('')}</ul></div>`:''}).join('')}
+  ${sh.some(s=>s.hits.some(h=>h.r==='mc'))&&S.scope.spec!=='conduit'?'<button data-dact="conduit">Make this job conduit-only</button>':''}</div>`:'');
+ setH('dList',sh.length?`<div class="card"><h2>Sheets</h2>${['E','P','S'].map(k=>{const x=sh.filter(s=>s.bin===k);return x.length?`<p class="grp">${BINS[k]} · ${x.length}</p><div class="shl">${x.map(s=>{const st=s.ss==='door'||s.ss==='dim'?'Scale checked':s.red&&s.st?'Reduced print':s.fpi?'Printed scale':s.nts?'Not to scale':'No scale';
+  return`<div class="sh${s.id===d.open?' on':''}"><button class="open" data-dopen="${s.id}"><b>${esc(shName(s))}</b> <span class="sm mut">${esc(s.disc&&DISC[s.disc]?DISC[s.disc]+' · ':'')}${esc(s.no?s.name:'')}</span></button>
+   <span class="sm mut">${FILES.has(s.fid)?'':'<span class="tag rp">Re-attach</span> '}${s.moved?`<span class="tag">Moved from ${BINS[s.moved]}</span> `:''}${s.bin!=='S'?`<span class="tag${s.ss==='door'||s.ss==='dim'?' ex':''}">${st}</span> `:''}${s.marks.length?plural(s.marks.length,'mark')+' ':''}${s.ai?'<span class="tag rp">Claude read</span>':''}</span>
+   <button class="ghost x" data-ddel="${s.id}" aria-label="Remove ${esc(shName(s))}">Remove</button></div>`}).join('')}</div>`:''}).join('')}</div>`:'');
+ const s=cur();$('dView').hidden=!s;
+ if(s){setH('vName',esc(shName(s))+(s.no?` <span class="sm mut">${esc(s.name)}</span>`:''));$('vBin').value=s.bin;
+  setH('vTools',[['look','Look'],['scale','Scale'],['count','Count'],['trace','Trace']].map(([k,l])=>`<button data-tool="${k}" class="${V.tool===k?'on':''}" aria-pressed="${V.tool===k}">${l}</button>`).join(''));
+  $('vIn').classList.toggle('tap',V.tool!=='look');$('vIn').style.width=(V.zoom*100)+'%';
+  renderTool(s);renderVInfo(s);showSheet()}
+ setH('dPl',plumbHTML());$('dPl').hidden=!$('dPl').innerHTML;
+ setH('plumbSum',plumbHTML()?`<div class="card" style="text-align:left;max-width:760px;margin:20px auto">${plumbHTML()}<p class="hint">From the Drawings step on the electrical side. In TrueBuild these feed the plumbing phase and system builder.</p></div>`:'');
+ const txt=d.scopeAI||scopeText();
+ setH('dScope',`<div class="lh"><h2>Scope of work draft</h2><span class="sm mut">${d.scopeAI?'Written up by Claude from the draft':'Built from the takeoff and the drawing check'}</span></div>
+  <p class="mut sm" style="margin:0 0 8px">Every line cites its sheet, open items stay separate from the base, and nothing is priced by silence.</p>
+  <div class="scope" id="scTxt"></div>
+  <div class="foot"><button data-dact="scopy">Copy scope</button><button data-dact="sdl">Download scope</button>${AIT?`<button data-dact="spol"${V.busy?' disabled':''}>${d.scopeAI?'Write it up again':'Write it up with Claude'}</button>`:''}${d.scopeAI?'<button class="ghost" data-dact="sraw">Back to the draft</button>':''}</div>`);
+ const sc=$('scTxt');if(sc&&sc.textContent!==txt)sc.textContent=txt}
+function renderTool(s){let h='';
+ if(V.tool==='look')h=`<p class="hint">Scroll to move around; use + to zoom. Pick Scale, Count or Trace to work on the sheet.</p>`;
+ else if(V.tool==='scale'){const cur=s.ss==='door'?`Set from a 3'-0" door`:s.ss==='dim'?'Set from a dimension':s.fpi?`Printed ${s.st}, not checked yet`:'Not set';
+  h=`<p class="sm"><b>Scale:</b> ${esc(cur)}${s.fpi?` · 1 in on paper = ${+s.fpi.toFixed(2)} ft`:''}${s.red?` · <span style="color:var(--bad)">${s.wIn.toFixed(0)} × ${s.hIn.toFixed(0)} in, not a full-size sheet</span>`:''}</p>
+  <p class="hint">${V.cal.length===1?'<b>Now tap the other end.</b>':'Tap both edges of an exterior door opening, or both ends of a dimension line.'}</p>
+  ${V.cal.length===2?`<div class="tool"><label>That distance is, ft<input id="cFt" type="number" min="0" step="1" value="3" style="width:90px"></label><label>in<input id="cIn" type="number" min="0" max="11" step="1" value="0" style="width:80px"></label><button class="pri" data-dact="cal">Set the scale</button><button class="ghost" data-dact="calx">Start over</button></div>`:''}
+  <div class="tool"><label>Or pick the printed scale<select id="cPick"><option value="">Choose…</option>${[['1/16"=1\'-0"',16],['3/32"=1\'-0"',10.667],['1/8"=1\'-0"',8],['3/16"=1\'-0"',5.333],['1/4"=1\'-0"',4],['3/8"=1\'-0"',2.667],['1/2"=1\'-0"',2],['1"=10\'',10],['1"=20\'',20],['1"=30\'',30],['1"=40\'',40],['1"=50\'',50]].map(([l,v])=>`<option value="${v}">${esc(l)}</option>`).join('')}</select></label></div>`}
+ else if(V.tool==='count'){const types=s.bin==='P'?PF.map(([k,n])=>['pl:'+k,n]):s.bin==='E'?CTE():[...CTE(),...PF.map(([k,n])=>['pl:'+k,n])];
+  if(!types.some(t=>t[0]===V.ct))V.ct=types[0][0];
+  const g={};s.marks.forEach(m=>{const k=tName(m.t)+(m.z?' · '+m.z:'');g[k]=(g[k]||0)+1});
+  h=`<div class="tool"><label>Counting<select id="vCt">${types.map(([k,n])=>`<option value="${k}"${k===V.ct?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>Room or zone<input id="vCz" list="zones" value="${esc(V.cz)}" placeholder="Sales floor"></label></div>
+  <p class="hint">Tap each symbol. Tap a dot again to take it back. ${s.marks.length?'':'Set the room first so the counts land in the right zone.'}</p>
+  ${Object.keys(g).length?`<div class="cnts">${Object.entries(g).map(([k,n])=>`<span class="cnt">${esc(k)}: <b>${n}</b></span>`).join('')}</div>`:''}
+  ${s.marks.some(m=>!m.t.startsWith('pl:'))?`<div class="foot"><button class="pri" data-dact="cnt">${s.imp?.c?'Update the takeoff with these counts':'Add these counts to the takeoff'}</button><button class="ghost" data-dact="cclr">Clear this sheet's marks</button></div>`:s.marks.length?'<p class="hint">Plumbing counts go to the plumbing totals below.</p>':''}`}
+ else if(V.tool==='trace'){const sys=s.bin==='P'?TS_P:s.bin==='E'?TS_E:[...TS_E,...TS_P];if(!sys.some(x=>x[0]===V.ts))V.ts=sys[0][0];
+  if(!s.fpi)h=`<p class="blk look">Set the scale first: open Scale and measure a door or a dimension.</p>`;
+  else if(s.red&&s.ss==='title')h=`<p class="blk look">This print isn't full size, so the printed scale won't hold. Measure a 3'-0" door under Scale first.</p>`;
+  else{const ln=V.cur.length>1?plen(V.cur)*s.fpi:0;
+   h=`<div class="tool"><label>Tracing<select id="vTs">${sys.map(([k,n])=>`<option value="${k}"${k===V.ts?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+   ${V.ts==='feeder'?`<label>Panel<select id="vTp">${S.panels.map(p=>`<option value="${p.id}"${p.id===V.tp?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`:V.ts==='hr'?`<label>Zone<input id="vTz" list="zones" value="${esc(V.tz)}"></label>`:''}</div>
+   <p class="hint">Tap along the route, corner by corner. ${ln?`<b>${fmtFt(ln)}</b> so far.`:''}</p>
+   <div class="foot"><button class="pri" data-dact="tfin"${V.cur.length<2?' disabled':''}>Finish line</button><button data-dact="tund"${V.cur.length?'':' disabled'}>Undo point</button><button class="ghost" data-dact="tclr"${V.cur.length?'':' disabled'}>Cancel</button></div>
+   ${s.traces.length?`<div class="cnts">${s.traces.map(t=>`<span class="cnt">${esc(TSN[t.sys])}${t.sys==='feeder'?' · '+esc(S.panels.find(p=>p.id===t.pn)?.name||''):t.z?' · '+esc(t.z):''}: <b>${t.ft} ft</b> <button class="ghost" style="min-height:30px;padding:0 6px" data-tdel="${t.id}" aria-label="Remove">×</button></span>`).join('')}</div>`:''}`}}
+ setH('vTool',h);if(V.tool==='trace'&&V.ts==='feeder'&&!V.tp&&S.panels[0])V.tp=S.panels[S.panels.length>1?1:0].id}
+function renderVInfo(s){const a=s.ai;let h='';
+ if(AI&&FILES.has(s.fid))h+=`<div class="foot"><button class="pri" data-dact="ai"${V.busy?' disabled':''}>${V.zoom>1.01?'Read the zoomed area with Claude':'Read this sheet with Claude'}</button><span class="sm mut">Zoom into one schedule for the best read.</span></div>`;
+ else if(!AI)h+=`<p class="hint">Opened inside Claude, this sheet can be read for panel schedules, fixture counts and equipment. Here, count and trace by hand.</p>`;
+ if(a){const row=(t,x)=>x?`<p class="grp">${t}</p>${x}`:'';
+  h+=`<div class="aiout blk info" style="color:var(--ink)"><b>Claude's reading${s.aiAt?' · '+esc(s.aiAt):''}</b>${a.title?` <span class="sm mut">${esc(a.title)}</span>`:''}
+  ${row('Panels',a.panels.length?`<ul>${a.panels.map(p=>`<li>${esc(p.name)}: ${p.amps?p.amps+' A ':''}${p.volts?p.volts+' V ':''}${p.main} · ${plural(p.circuits.length,'circuit row')}${p.aic?'':' · no AIC'}</li>`).join('')}</ul>`:'')}
+  ${row('Fixtures',a.fixtures.length?`<ul>${a.fixtures.slice(0,40).map(f=>`<li><b style="color:var(--gen)">${f.count}</b> × ${esc(f.tag?f.tag+' ':'')}${esc(f.desc)}${f.room?' · '+esc(f.room):''}${f.conf==='low'?' · <i>low confidence</i>':''}</li>`).join('')}</ul>`:'')}
+  ${row('Equipment',a.equipment.length?`<ul>${a.equipment.slice(0,30).map(e=>`<li>${esc(e.tag)} ${esc(e.desc)}${e.volts?' · '+e.volts+' V':''}${e.phase?' '+e.phase+'Ø':''}${e.mocp?' · MOCP '+e.mocp+' A':''}</li>`).join('')}</ul>`:'')}
+  ${row('Plumbing',a.plumbing.length?`<ul>${a.plumbing.slice(0,30).map(f=>`<li><b style="color:var(--gen)">${f.count}</b> × ${esc(f.tag?f.tag+' ':'')}${esc(f.desc)}${f.room?' · '+esc(f.room):''}</li>`).join('')}</ul>`:'')}
+  ${row('Scope notes',a.notes.length||a.by_others.length?`<ul>${[...a.by_others.map(x=>'By others: '+x),...a.notes].slice(0,20).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')}
+  <div class="foot">${a.panels.length?`<button data-dact="isch">${s.imp?.s?'Update':'Add'} panels and circuits</button>`:''}${a.fixtures.length?`<button data-dact="ifix">${s.imp?.f?'Update':'Add'} fixture counts</button>`:''}${a.equipment.length?`<button data-dact="ieq">${s.imp?.e?'Update':'Add'} equipment</button>`:''}</div>
+  <label class="row ck sm"><input type="checkbox" data-dact="aok"${s.aiOk?' checked':''}> I checked Claude's counts against the sheet</label></div>`}
+ setH('vInfo',h)}
+
+/* events */
+document.querySelectorAll('.bin').forEach(b=>{b.addEventListener('dragover',e=>{e.preventDefault();b.classList.add('over')});b.addEventListener('dragleave',()=>b.classList.remove('over'));
+ b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('over');addFiles(e.dataTransfer.files,b.dataset.bin)})});
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
+document.querySelectorAll('[data-up]').forEach(i=>i.addEventListener('change',e=>{addFiles(e.target.files,e.target.dataset.up);e.target.value=''}));
+$('vBin').addEventListener('change',e=>{const s=cur();if(!s)return;snap();s.moved='';s.bin=e.target.value;if(s.bin==='S'&&!s.disc)s.disc=s.px||'';render();toast(`${shName(s)} moved to ${BINS[s.bin]}.`,[['Undo',undo]])});
+$('vInz').onclick=()=>{V.zoom=Math.min(6,V.zoom*1.5);renderDwg()};$('vOut').onclick=()=>{V.zoom=Math.max(1,V.zoom/1.5);renderDwg()};$('vFit').onclick=()=>{V.zoom=1;renderDwg()};
+$('vTools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;V.tool=b.dataset.tool;V.cur=[];V.cal=[];renderDwg();drawSvg()});
+$('vTool').addEventListener('change',e=>{const t=e.target;
+ if(t.id==='vCt')V.ct=t.value;else if(t.id==='vCz')V.cz=t.value.trim();else if(t.id==='vTs'){V.ts=t.value;V.cur=[]}else if(t.id==='vTp')V.tp=t.value;else if(t.id==='vTz')V.tz=t.value.trim();
+ else if(t.id==='cPick'&&t.value){const s=cur();snap();s.fpi=+t.value;s.ss='title';s.st=t.options[t.selectedIndex].text;s.smis=0;render();toast(`Scale set to ${s.st}. Check it on a door before you trust the lengths.`,[['Undo',undo]])}
+ renderDwg();drawSvg()});
+$('vSvg').addEventListener('click',e=>{const s=cur();if(!s||V.tool==='look')return;const r=$('vSvg').getBoundingClientRect();
+ const x=+((e.clientX-r.left)/r.width*s.wIn).toFixed(3),y=+((e.clientY-r.top)/r.height*s.hIn).toFixed(3);
+ if(V.tool==='count'){const R0=Math.max(s.wIn,s.hIn)/150,i=s.marks.findIndex(m=>Math.hypot(m.x-x,m.y-y)<R0*1.4);
+  if(i>=0)s.marks.splice(i,1);else s.marks.push({t:V.ct,z:V.cz,x,y});save();renderTool(s);drawSvg();setH('dPl',plumbHTML());$('dPl').hidden=!$('dPl').innerHTML;return}
+ if(V.tool==='trace'){if(!s.fpi||(s.red&&s.ss==='title'))return;V.cur.push([x,y]);renderTool(s);drawSvg();return}
+ if(V.tool==='scale'){if(V.cal.length>=2)V.cal=[];V.cal.push([x,y]);renderTool(s);drawSvg();if(V.cal.length===2)setTimeout(()=>$('cFt')?.focus(),30)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dact],[data-dopen],[data-ddel],[data-tdel]');if(!b||!b.closest('#p-dwg,#plumb'))return;
+ if(b.dataset.dopen){S.dwg.open=b.dataset.dopen;V.cur=[];V.cal=[];V.zoom=1;SHOWN='';render();$('dView').scrollIntoView({block:'start',behavior:'smooth'});return}
+ if(b.dataset.ddel){const s=S.dwg.sheets.find(x=>x.id===b.dataset.ddel);snap();S.dwg.sheets=S.dwg.sheets.filter(x=>x!==s);if(S.dwg.open===s.id)S.dwg.open='';render();toast(`Removed ${shName(s)}. Its branches stay in the takeoff.`,[['Undo',undo]]);return}
+ if(b.dataset.tdel){const s=cur();snap();s.traces=s.traces.filter(t=>t.id!==b.dataset.tdel);render();return}
+ const s=cur(),a=b.dataset.dact;
+ if(a==='aok'){if(s){s.aiOk=b.checked;render()}return}
+ if(a==='ai')return readSheet();if(a==='isch')return importSched(s);if(a==='ifix')return importFix(s);if(a==='ieq')return importEq(s);
+ if(a==='cnt')return countsToTakeoff(s);
+ if(a==='cclr'){snap();s.marks=[];render();toast('Marks cleared.',[['Undo',undo]]);return}
+ if(a==='tfin')return finishTrace();if(a==='tund'){V.cur.pop();renderTool(s);drawSvg();return}if(a==='tclr'){V.cur=[];renderTool(s);drawSvg();return}
+ if(a==='calx'){V.cal=[];renderTool(s);drawSvg();return}
+ if(a==='cal'){const ft=(+$('cFt').value||0)+(+$('cIn').value||0)/12,d=plen(V.cal);if(!ft||!d){toast('Type the real distance first.',[],true);return}
+  snap();const f=ft/d,was=s.ss==='title'?s.fpi:(s.scales.length===1?s.scales[0].fpi:0);s.smis=was?Math.round(Math.abs(f/was-1)*100):0;if(s.smis<8)s.smis=0;
+  s.fpi=f;s.ss=Math.abs(ft-3)<.01?'door':'dim';V.cal=[];render();drawSvg();toast(`Scale set: 1 in on paper = ${f.toFixed(2)} ft.${s.smis?` That's ${s.smis}% off the printed scale; the measured one is used.`:''}`,[['Undo',undo]]);return}
+ if(a==='conduit'){snap();S.scope.spec='conduit';render();toast('Spec answer set to conduit only. Whips go in flex, no MC.',[['Undo',undo]]);return}
+ if(a==='scopy'){const t=S.dwg.scopeAI||scopeText();navigator.clipboard.writeText(t).then(()=>toast('Scope copied.'),()=>toast('Copy is blocked here. Use Download.',[],true));return}
+ if(a==='sdl')return saveFile(`scope-${slug(S.job.name)}.txt`,S.dwg.scopeAI||scopeText(),'text/plain');
+ if(a==='spol')return polishScope();
+ if(a==='sraw'){snap();S.dwg.scopeAI='';render();return}});
+(async()=>{try{const u=window.claude?.use;if(!u)return;const[s,dl]=await Promise.all([u('sample').catch(()=>null),u('downloads').catch(()=>null)]);DL=dl||null;
+ if(s){AIT=s;try{const l=await s.limits?.();if(l&&l.images)AI=s}catch(e){}}render()}catch(e){}})();
 
 /* ---------- boot ---------- */
 const migrate=d=>{if(!d||!d.panels||!d.scope)return null;
  d.job=d.job||{name:'JOB-00031 · Eastgate retail tenant finish-out',addr:'',due:''};if(d.sample==null)d.sample=!d.job.addr;
- d.custom=d.custom||[];d.edits=d.edits||{};d.set={...BASESET(),...d.set};d.demo={lt:'fl',...d.demo};
+ d.dwg={...DW(),...(d.dwg||{})};d.custom=d.custom||[];d.edits=d.edits||{};d.set={...BASESET(),...d.set};d.demo={lt:'fl',...d.demo};
  d.panels.forEach(p=>{if(!p.rl)p.rl=p.rel?[{a:20,p:1,n:p.rel}]:[];if(p.exkva===0&&p.st!=='exist')p.exkva=null;if(!PH[p.v])p.v='208Y/120'});
  d.br=d.br.filter(b=>PB[b.k]);d.br.forEach(b=>{const pr=PB[b.k];if(b.tot==null)b.tot=(b.n|0)*(pr.dev===1||pr.lv?1:(b.dev||pr.dev));if(b.p==null)b.p=pr.p||1;if(b.c==null)b.c=b.ext?'ext':'';if(b.w==='fin')b.w='drop'});
  return d};
