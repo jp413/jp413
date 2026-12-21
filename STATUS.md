@@ -1,6 +1,6 @@
 # TrueBuild status board
 
-Updated: 2026-12-21 (pipe measuring built; waiting for your OK to put it on dev). Claude rewrites this at every milestone and sends it to Jason.
+Updated: 2026-12-21 (pipe measuring and Put in Takeoff on dev). Claude rewrites this at every milestone and sends it to Jason.
 Rules for it are in CLAUDE.md ("Status board").
 
 ## Where we are
@@ -21,18 +21,17 @@ Rules for it are in CLAUDE.md ("Status board").
 | Takeoff requests go to hello@truebuild.tech with the drawings listed | ✅ on dev |
 | **Scope tab** (first in Scope · Takeoff · RFQs · Orders · Build): drawings by trade, free summary of systems / schedule / scope notes, "Which system first?", only that system read, "What's next?" | ✅ on dev |
 | **Scope, thought through** (Jason, 2026-12-21): systems in install order, each with its main trunk and the openings it serves ("5 water closets, 2 urinals…"); contractor changes counts, takes off, adds (hose bibb); valves kept apart as "on the pipe"; delete a wrong upload | ✅ on dev |
-| **Measure each system for free** from the drawing's own lines (two-line pipe, like CFA's DWV plan): feet by size, wyes / tees / elbows with branch sizes, cleanouts, hangers from your specs' support table or the code; under slab gets no hangers | ✅ built and tested on my side; ready for dev on your OK |
-| **"Put in Takeoff"**: fills the system's count grid in the right phase (under slab → Slab, above → Rough-in); drains go in as the code wants (combos and long sweeps, not sanitary tees); only empty cells, your counts stay yours; what doesn't fit is listed | ✅ built and tested; ready for dev on your OK |
+| **Measure each system for free** from the drawing's own lines (two-line pipe, like CFA's DWV plan): feet by size, wyes / tees / elbows with branch sizes, cleanouts, hangers from your specs' support table or the code; under slab gets no hangers | ✅ on dev |
+| **"Put in Takeoff"**: fills the system's count grid in the right phase (under slab → Slab, above → Rough-in); drains go in as the code wants (combos and long sweeps, not sanitary tees); only empty cells, your counts stay yours; what doesn't fit is listed | ✅ on dev |
 | Measure single-line pipe (Stonecrest, CFA water P103) | 🔨 next |
 | Words on scanned sheets (Regal): PaddleOCR vs one cheap Claude look | 🔨 after that |
 | Drawing check: missing sheets, "see 3/P5.0" references, revisions | ⏭ after the new flow |
 
 ## What I'm doing now
 
-1. **Waiting for your OK** to put pipe measuring and "Put in Takeoff" on dev (E below).
-2. **Single-line pipe** next: Stonecrest and the CFA water plan draw pipe as one line
+1. **Single-line pipe** next: Stonecrest and the CFA water plan draw pipe as one line
    with a size label ("3/4\" CW"). Those read as "not measured yet" today, never as a guess.
-3. **Scanned sheets (Regal):** the free reader (PaddleOCR) against one cheap Claude look.
+2. **Scanned sheets (Regal):** the free reader (PaddleOCR) against one cheap Claude look.
 
 What the CFA DWV plan (P101) measured, for free in about 2 seconds: 175 ft of 4",
 127 ft of 3", 44 ft of 2", 6 ft of 1-1/2"; 16 wyes (8 of them 4"x3"), 7 tees,
@@ -48,10 +47,15 @@ and measuring doesn't need one).
 
 Each item: what it unlocks, the link, the steps, and what to send back.
 
-### E. OK to put pipe measuring on dev? (one word)
+### E. Measure CFA's sanitary on dev (5 minutes, when you like)
 
-- **Unlocks:** you can measure CFA's sanitary on dev and send it into Takeoff.
-- **Send back:** "yes on dev", or what to change first.
+1. Go to https://dev.job-costing-truebuild.pages.dev and sign in.
+2. Open the CFA project, open a phase, and tap **Scope**.
+3. If the CFA file says "added before this look existed", tap its trash button,
+   choose **Delete**, and add the file again.
+4. On **Sanitary & vent**, tap **Measure this system**. Wait a few seconds.
+5. Check the feet and fittings against what you'd count, then tap **Put in Takeoff**.
+6. **Send back:** a screenshot of the card, and any number that looks wrong to you.
 
 ### A. Try the Scope tab on dev (5 minutes, when you like)
 
