@@ -1,6 +1,6 @@
 # TrueBuild status board
 
-Updated: 2026-12-21 (Scope tab on dev). Claude rewrites this at every milestone and sends it to Jason.
+Updated: 2026-12-21 (pipe measuring built; waiting for your OK to put it on dev). Claude rewrites this at every milestone and sends it to Jason.
 Rules for it are in CLAUDE.md ("Status board").
 
 ## Where we are
@@ -21,27 +21,37 @@ Rules for it are in CLAUDE.md ("Status board").
 | Takeoff requests go to hello@truebuild.tech with the drawings listed | ✅ on dev |
 | **Scope tab** (first in Scope · Takeoff · RFQs · Orders · Build): drawings by trade, free summary of systems / schedule / scope notes, "Which system first?", only that system read, "What's next?" | ✅ on dev |
 | **Scope, thought through** (Jason, 2026-12-21): systems in install order, each with its main trunk and the openings it serves ("5 water closets, 2 urinals…"); contractor changes counts, takes off, adds (hose bibb); valves kept apart as "on the pipe"; delete a wrong upload | ✅ on dev |
-| Measure each system from the PDF's own lines (free on vector sets like CFA): feet by size, elbows, tees + branch sizes, hangers by code | 🔨 next |
+| **Measure each system for free** from the drawing's own lines (two-line pipe, like CFA's DWV plan): feet by size, wyes / tees / elbows with branch sizes, cleanouts, hangers from your specs' support table or the code; under slab gets no hangers | ✅ built and tested on my side; ready for dev on your OK |
+| **"Put in Takeoff"**: fills the system's count grid in the right phase (under slab → Slab, above → Rough-in); drains go in as the code wants (combos and long sweeps, not sanitary tees); only empty cells, your counts stay yours; what doesn't fit is listed | ✅ built and tested; ready for dev on your OK |
+| Measure single-line pipe (Stonecrest, CFA water P103) | 🔨 next |
 | Words on scanned sheets (Regal): PaddleOCR vs one cheap Claude look | 🔨 after that |
-| Takeoff fills from each system read: pipe size, fittings, supports, by phase (Slab / Rough-in / Trim-out) | 🔨 after that |
 | Drawing check: missing sheets, "see 3/P5.0" references, revisions | ⏭ after the new flow |
 
 ## What I'm doing now
 
-1. **Measuring each system from the drawing's own lines**, starting with sanitary &
-   vent on the CFA set: one main trunk, a branch to each opening, feet of each size,
-   elbows, tees and their branch sizes, cleanouts, and hangers by code (above slab
-   only). I'll show you the counts before anything goes into Takeoff.
-2. **Scanned sheets (Regal):** the free reader (PaddleOCR) against one cheap Claude look.
-3. **Takeoff fills as each system is measured**, split into Slab / Rough-in / Trim-out.
-   Every line is a suggestion you confirm or change.
+1. **Waiting for your OK** to put pipe measuring and "Put in Takeoff" on dev (E below).
+2. **Single-line pipe** next: Stonecrest and the CFA water plan draw pipe as one line
+   with a size label ("3/4\" CW"). Those read as "not measured yet" today, never as a guess.
+3. **Scanned sheets (Regal):** the free reader (PaddleOCR) against one cheap Claude look.
 
-Tested before dev: CFA, Stonecrest (plumbing + electrical), Regal scans and the Murphy
-file, on a phone-size screen, with a real upload. Full test suite: 1209 passed.
+What the CFA DWV plan (P101) measured, for free in about 2 seconds: 175 ft of 4",
+127 ft of 3", 44 ft of 2", 6 ft of 1-1/2"; 16 wyes (8 of them 4"x3"), 7 tees,
+11 elbows and 15 45s with their sizes; 7 cleanouts; 2 places where pipe crosses pipe
+flagged for you to check. Scale used: 1/4" = 1'-0", and 100% of the pipe drawn lands
+on real pipe sizes, which is how we know the ruler is right.
+
+Tested before asking: full test suite 1222 passed; the app run locally in a browser
+with a real CFA upload, measure, and Put in Takeoff. No Claude reads were run (no key,
+and measuring doesn't need one).
 
 ## Needs you
 
 Each item: what it unlocks, the link, the steps, and what to send back.
+
+### E. OK to put pipe measuring on dev? (one word)
+
+- **Unlocks:** you can measure CFA's sanitary on dev and send it into Takeoff.
+- **Send back:** "yes on dev", or what to change first.
 
 ### A. Try the Scope tab on dev (5 minutes, when you like)
 
