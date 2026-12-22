@@ -1,6 +1,6 @@
 # TrueBuild status board
 
-Updated: 2026-12-22, morning. Claude rewrites this at every milestone and sends it to Jason.
+Updated: 2026-12-22, before lunch. Claude rewrites this at every milestone and sends it to Jason.
 Rules for it are in CLAUDE.md ("Status board").
 
 ## Where we are
@@ -14,9 +14,9 @@ instructions). Releases are how they reach the app:
 | 02 Implementation plan | ✅ the working plan (docs/IMPLEMENTATION-PLAN.md) |
 | 03 Data contracts | ✅ every AI answer is checked against them |
 | 04 Takeoff skills + 09 Reading method | 🔨 Release 1 and most of Release 2's measuring on dev (below) |
-| 05 Gaps, code issues, scope of work | ⏭ Release 3 |
-| 06 Build reels | ⏭ Release 4 |
-| 07 Quality check | ⏭ needs 3 past PipeUP projects (D below) |
+| 05 Gaps, code issues, scope of work | 🔨 Scope of work (preview + PDF) on dev; the AI code check is not built |
+| 06 Build reels | ⏭ needs new database tables (E below) |
+| 07 Quality check | 🔨 "Check this takeoff" on dev; grading against past projects needs D below |
 | 08 Runtime AI prompts | ✅ in place, tested against their skills |
 
 **On dev now** (https://dev.job-costing-truebuild.pages.dev):
@@ -29,24 +29,36 @@ instructions). Releases are how they reach the app:
 | Measure colour picture sheets (Regal), marked "check against the sheet" | ✅ |
 | Put in Takeoff: fills the count grid, rounded up to what each material is bought in (cast iron 10 ft, steel 21 ft, copper/PVC 20 ft, PEX 100 ft coils), gas drops added | ✅ |
 | Darker text, full project names, react-router security update | ✅ |
-| **Electrical takeoff grid**: add Power, Lighting, Feeders, Wire; pick EMT / PVC / rigid / MC; count conduit, fittings, cable and wire by size | 🔨 building now, for your lunch test |
-| Drawing check: missing sheets, "see 3/P5.0" references, revisions | ⏭ next |
+| **Electrical takeoff grid**: Power, Lighting, Feeders, Data, Fire alarm, Wire; EMT / PVC / rigid / IMC / flex / MC / surface raceway; conduit 1/2"–4", wire #14–500 kcmil in 10 colours | ✅ |
+| **Devices & boxes** and **Light fixtures** counted by item (boxes with rings and covers, devices with plates, fixtures with whips) | ✅ |
+| Scope tab: electrical cards open Takeoff; panel schedules and light fixture schedules read from the drawings' words; "Put fixtures in Takeoff" | ✅ (Stonecrest draws its schedules as lines: reading those is in progress) |
+| **Drawing check**: sheets referenced but not uploaded, sheets the index lists, revisions | ✅ |
+| **Scope of work**: phases, systems, big numbers, notes, open items, blank cost boxes; PDF download | ✅ |
+| **Check this takeoff**: missing hangers, fittings, connectors, straps, ground wire, cleanouts, valves; "Add it" fills the count | ✅ |
+| **Waste allowance**: company % by kind, per-system override; Takeoff shows counted vs order | ✅ (RFQs and orders switch over next) |
+| PEX hung every 32 in, not copper's spacing | ✅ |
 | Test run on real prints (CFA, Stonecrest, Regal, half-size Stonecrest) | ⏭ next |
 
 ## What I'm doing now
 
-1. Electrical takeoff grid on dev before lunch, then the test steps for you (A).
-2. Checking the three-bin upload end to end with electrical, plumbing and supporting files.
-3. Then the drawing check.
+1. Reading Stonecrest's panel schedules, which are drawn as lines, with free OCR.
+2. Sending the waste allowance through to RFQs and orders.
+3. Then the real-print test run.
 
 ## Needs you
 
-### A. Lunch test: electrical grid and multi-trade drawings (20 minutes)
+### A. Lunch test (30 minutes)
 
-- **Unlocks:** your go-ahead on electrical takeoff, and what to fix next.
+- **Unlocks:** your go-ahead on electrical takeoff and today's tools, and what to fix next.
 - **Link:** https://dev.job-costing-truebuild.pages.dev
-- Steps come with the "it's on dev" message, before lunch.
-- **Send back:** screenshots of anything that reads wrong, and what an electrician would miss.
+1. Sign in. Create a project named "TEST lunch – delete me".
+2. Drop a plumbing PDF in **Plumbing**, an electrical PDF in **Electrical**, an architectural or mechanical PDF in **Supporting**. Under the bins, read the drawing check.
+3. Tap **Scope**: plumbing systems in install order, electrical cards with "Count … in Takeoff".
+4. **Takeoff → Add a system → Electrical**: add Power (EMT), Lighting (MC cable), Wire & conductors, Devices & boxes, Light fixtures. Tap each one's Count button, type a few counts, save.
+5. Tap **Check this takeoff** and try "Add it" on one finding.
+6. **Settings → Preferences → Takeoff**: set the waste allowance; back in Takeoff each line shows counted vs order.
+7. **Scope → Scope of work**: show it, then Download PDF.
+8. **Send back:** screenshots of anything wrong, and what an electrician would miss. Then delete the TEST project.
 
 ### B. A Claude key for this session (optional, your call)
 
@@ -66,3 +78,10 @@ instructions). Releases are how they reach the app:
 - **Unlocks:** the reader is graded against real work (Module 07).
 - **Send:** the print PDF plus your final takeoff or order, prices removed, attached
   here in chat. They stay out of the repo.
+
+### E. Build reels need new database tables (Module 06, when you're ready)
+
+- **Unlocks:** field video reels per install stage (Release 4).
+- The reels, shots and media usage need new tables, and database changes need your OK and João's or Gabriel's review before they run on dev.
+- **Send back:** "yes, plan the reels tables", and I'll write them up for review first.
+
