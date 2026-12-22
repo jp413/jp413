@@ -42,12 +42,15 @@ instructions). Releases are how they reach the app:
 | Pipe with no size label shown on its card and in "Not added", never dropped; sized from the fixture it feeds; vents measured | ✅ |
 | Picture sheets: crossings aren't fittings, sizes make sense, warning when enlarged plans repeat rooms | ✅ |
 | Fixes from a full run of the lunch test as a new contractor; electrical sizes smallest first | ✅ |
-| Graded against real estimates (Stonecrest, Regal) | ✅ done; top gaps being fixed, see below |
+| Picture sets: sheet number, title and printed scale read free; Measure works without a paid read | ✅ |
+| Waste labels like 3"S read; existing pipe marked (E) shown on the card, never counted | ✅ |
+| Picture sheets: pipe inside enlarged-plan areas left out of the overall plan; view scales read on small scans | ✅ |
+| Count grid checked on phone; "bought" compared with the order amount | ✅ |
+| Graded against real estimates (numbers kept privately, not in the repo) | 🔨 water on picture sheets is the biggest gap left |
 
 ## What I'm doing now
 
-1. Picture sets like Regal: reading each sheet's number, title and scale free, so they can be measured without a paid read.
-2. Next from the grading: reading waste labels like 3"S, Stonecrest's 2" water main, and drains still about 40% high on Regal.
+1. Measuring diagonal and dashed water pipe on picture sheets.
 
 ## Needs you
 
