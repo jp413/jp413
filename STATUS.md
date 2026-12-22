@@ -31,19 +31,23 @@ instructions). Releases are how they reach the app:
 | Darker text, full project names, react-router security update | ✅ |
 | **Electrical takeoff grid**: Power, Lighting, Feeders, Data, Fire alarm, Wire; EMT / PVC / rigid / IMC / flex / MC / surface raceway; conduit 1/2"–4", wire #14–500 kcmil in 10 colours | ✅ |
 | **Devices & boxes** and **Light fixtures** counted by item (boxes with rings and covers, devices with plates, fixtures with whips) | ✅ |
-| Scope tab: electrical cards open Takeoff; panel schedules and light fixture schedules read from the drawings' words; "Put fixtures in Takeoff" | ✅ (Stonecrest draws its schedules as lines: reading those is in progress) |
+| Scope tab: electrical cards open Takeoff; panel schedules and light fixture schedules read from the drawings' words; "Put fixtures in Takeoff" | ✅ |
 | **Drawing check**: sheets referenced but not uploaded, sheets the index lists, revisions | ✅ |
 | **Scope of work**: phases, systems, big numbers, notes, open items, blank cost boxes; PDF download | ✅ |
 | **Check this takeoff**: missing hangers, fittings, connectors, straps, ground wire, cleanouts, valves; "Add it" fills the count | ✅ |
-| **Waste allowance**: company % by kind, per-system override; Takeoff shows counted vs order | ✅ (RFQs and orders switch over next) |
+| **Waste allowance**: company % by kind, per-system override; Takeoff, RFQs, purchase plans, orders and budgets use the order amount | ✅ |
 | PEX hung every 32 in, not copper's spacing | ✅ |
-| Test run on real prints (CFA, Stonecrest, Regal, half-size Stonecrest) | ⏭ next |
+| **Panel schedules drawn as lines** read free from the picture (Stonecrest E4.0: all 5 panels, every breaker right); "Put breakers in Takeoff" | ✅ |
+| Plumbing fixture schedule read when its words come one per line; two views of the same rooms count once | ✅ |
+| Pipe with no size label shown on its card and in "Not added", never dropped; sized from the fixture it feeds; vents measured | ✅ |
+| Picture sheets: crossings aren't fittings, sizes make sense, warning when enlarged plans repeat rooms | ✅ |
+| Fixes from a full run of the lunch test as a new contractor; electrical sizes smallest first | ✅ |
+| Graded against real estimates (Stonecrest, Regal) | ✅ done; top gaps being fixed, see below |
 
 ## What I'm doing now
 
-1. Reading Stonecrest's panel schedules, which are drawn as lines, with free OCR.
-2. Sending the waste allowance through to RFQs and orders.
-3. Then the real-print test run.
+1. Picture sets like Regal: reading each sheet's number, title and scale free, so they can be measured without a paid read.
+2. Next from the grading: reading waste labels like 3"S, Stonecrest's 2" water main, and drains still about 40% high on Regal.
 
 ## Needs you
 
